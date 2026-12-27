@@ -1,0 +1,118 @@
+:root {
+  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system,
+    sans-serif;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --titlebar-h: 44px;
+  --sidebar-w: 264px;
+  --column-w: 304px;
+
+  /* Layout density (overridden in compact mode below). */
+  --card-pad-y: 10px;
+  --card-pad-x: 12px;
+  --card-gap: 8px;
+  --card-title-size: 13.5px;
+  --card-meta-size: 11.5px;
+  --label-chip-size: 10.5px;
+
+  /* Default accent, overridden at runtime from settings. */
+  --accent: #6366f1;
+  --accent-contrast: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-soft-strong: color-mix(in srgb, var(--accent) 24%, transparent);
+  --accent-text: color-mix(in srgb, var(--accent) 78%, var(--text));
+  --accent-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+  --accent-hover: color-mix(in srgb, var(--accent) 86%, var(--text));
+
+  --priority-low: #60a5fa;
+  --priority-medium: #d9a514;
+  --priority-high: #f97316;
+  --priority-urgent: #ef4444;
+
+  --status-danger: #e5484d;
+  --status-warning: #d98a1f;
+  --status-success: #16a36a;
+
+  --transition-fast: 120ms ease;
+  --transition: 180ms ease;
+}
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f2f3f7;
+  --sidebar-bg: rgba(255, 255, 255, 0.6);
+  --surface: #ffffff;
+  --surface-2: #f4f5f8;
+  --surface-3: #e9ebf0;
+  --surface-hover: #eef0f4;
+  --text: #171a21;
+  --text-secondary: #4b5463;
+  --text-muted: #808a99;
+  --border: #e2e5ec;
+  --border-strong: #ccd2dd;
+  --column-bg: rgba(232, 234, 240, 0.86);
+  --card-bg: #ffffff;
+  --card-border: #e1e4eb;
+  --card-hover-border: #c6ccd8;
+  --input-bg: #ffffff;
+  --shadow-sm: 0 1px 2px rgba(20, 24, 33, 0.06), 0 1px 1px rgba(20, 24, 33, 0.03);
+  --shadow-md: 0 6px 16px rgba(20, 24, 33, 0.09);
+  --shadow-lg: 0 20px 56px rgba(20, 24, 33, 0.18);
+  --overlay: rgba(18, 22, 30, 0.42);
+  --danger: #dc3d43;
+  --danger-hover: #c43036;
+  --danger-soft: color-mix(in srgb, var(--danger) 11%, transparent);
+  --warning: #b97612;
+  --warning-soft: color-mix(in srgb, var(--warning) 13%, transparent);
+  --success: #128a59;
+  --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0f1115;
+  --sidebar-bg: rgba(22, 25, 31, 0.6);
+  --surface: #1a1e25;
+  --surface-2: #222731;
+  --surface-3: #2c323f;
+  --surface-hover: #252a34;
+  --text: #eef0f4;
+  --text-secondary: #b7bec9;
+  --text-muted: #7f8897;
+  --border: #2a303b;
+  --border-strong: #3c4453;
+  --column-bg: rgba(25, 29, 36, 0.82);
+  --card-bg: #20242d;
+  --card-border: #2f3542;
+  --card-hover-border: #454e5f;
+  --input-bg: #14171c;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.58);
+  --overlay: rgba(0, 0, 0, 0.56);
+  --danger: #f06469;
+  --danger-hover: #ff7b80;
+  --danger-soft: color-mix(in srgb, var(--danger) 15%, transparent);
+  --warning: #e0a03a;
+  --warning-soft: color-mix(in srgb, var(--warning) 15%, transparent);
+  --success: #34c98a;
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+}
+
+:root[data-density='compact'] {
+  --card-pad-y: 7px;
+  --card-pad-x: 10px;
+  --card-gap: 6px;
+  --card-title-size: 13px;
+  --card-meta-size: 11px;
+  --label-chip-size: 10px;
+  --column-w: 284px;
+}

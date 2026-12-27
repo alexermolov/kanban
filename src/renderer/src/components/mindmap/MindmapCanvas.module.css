@@ -1,0 +1,142 @@
+.canvas {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--text-muted) 22%, transparent) 1.2px,
+    transparent 1.2px
+  );
+  background-repeat: repeat;
+}
+
+.panning {
+  cursor: grabbing;
+}
+
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.content {
+  position: relative;
+}
+
+.connections {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.connectionGlow {
+  fill: none;
+  opacity: 0.16;
+  stroke-linecap: round;
+}
+
+.connection {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.dropLine {
+  position: absolute;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+  pointer-events: none;
+}
+
+.dragGhost {
+  position: absolute;
+  z-index: 5;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--node-color) 16%, var(--surface));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 1.5px color-mix(in srgb, var(--node-color) 55%, var(--border));
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.hint {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.zoomControls {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  cursor: default;
+}
+
+.zoomValue {
+  min-width: 46px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.zoomValue:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.zoomValue:focus-visible {
+  outline: none;
+  box-shadow: var(--accent-ring);
+}
+
+.zoomDivider {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--border);
+}

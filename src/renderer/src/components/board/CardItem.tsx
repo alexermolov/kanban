@@ -1,0 +1,126 @@
+import {
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent
+} from 'react'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { Copy, MoreHorizontal, SquarePen, Trash2 } from 'lucide-react'
+import type { Card, Label } from '@shared/types'
+import { useI18n } from '@renderer/i18n'
+import { cx } from '@renderer/lib/cx'
+import { IconButton } from '@renderer/components/ui/IconButton'
+import { Menu } from '@renderer/components/ui/Menu'
+import { CardContent } from './CardContent'
+import styles from './CardItem.module.css'
+
+const SORT_TRANSITION = { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+
+interface CardItemProps {
+  card: Card
+  columnId: string
+  labels: Label[]
+  dragDisabled: boolean
+  onOpen: (cardId: string) => void
+  onDuplicate: (cardId: string) => void
+  onRequestDelete: (card: Card) => void
+}
+
+export function CardItem({
+  card,
+  columnId,
+  labels,
+  dragDisabled,
+  onOpen,
+  onDuplicate,
+  onRequestDelete
+}: CardItemProps) {
+  const { t } = useI18n()
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: card.id,
+    data: { type: 'card', columnId },
+    disabled: dragDisabled,
+    transition: SORT_TRANSITION
+  })
+  const pointerDownRef = useRef<{ x: number; y: number } | null>(null)
+
+  const style: CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition: transition ?? undefined
+  }
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragDisabled) return
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, textarea, select')) return
+    pointerDownRef.current = { x: event.clientX, y: event.clientY }
+    listeners?.onPointerDown?.(event)
+  }
+
+  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (isDragging) return
+    const start = pointerDownRef.current
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return
+    onOpen(card.id)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      onOpen(card.id)
+    }
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...(dragDisabled ? { role: 'button', tabIndex: 0 } : attributes)}
+      onPointerDown={handlePointerDown}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+      className={cx(styles.card, isDragging && styles.dragging, dragDisabled && styles.noDrag)}
+    >
+      <CardContent card={card} labels={labels} />
+      <div className={styles.menu}>
+        <Menu
+          items={[
+            {
+              key: 'open',
+              label: t('card.open'),
+              icon: <SquarePen size={15} />,
+              onSelect: () => onOpen(card.id)
+            },
+            {
+              key: 'duplicate',
+              label: t('common.duplicate'),
+              icon: <Copy size={15} />,
+              onSelect: () => onDuplicate(card.id)
+            },
+            {
+              key: 'delete',
+              label: t('common.delete'),
+              icon: <Trash2 size={15} />,
+              danger: true,
+              separatorBefore: true,
+              onSelect: () => onRequestDelete(card)
+            }
+          ]}
+          trigger={(props) => (
+            <IconButton
+              label={t('card.actions')}
+              size="sm"
+              className={styles.menuButton}
+              {...props}
+            >
+              <MoreHorizontal size={15} />
+            </IconButton>
+          )}
+        />
+      </div>
+    </div>
+  )
+}

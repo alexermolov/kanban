@@ -1,0 +1,422 @@
+.top {
+  position: relative;
+  padding-top: 18px;
+  margin-bottom: 14px;
+}
+
+.titleInput {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin-left: -8px;
+  padding: 3px 48px 3px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.titleInput::placeholder {
+  color: var(--text-muted);
+}
+
+.titleInput:hover {
+  background: var(--surface-2);
+}
+
+.titleInput:focus {
+  outline: none;
+  background: var(--input-bg);
+  border-color: var(--border-strong);
+  box-shadow: var(--accent-ring);
+}
+
+.closeButton {
+  position: absolute;
+  top: 12px;
+  right: -4px;
+}
+
+.subtitle {
+  display: block;
+  padding-left: 2px;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 218px;
+  gap: 26px;
+  align-items: start;
+}
+
+@media (max-width: 680px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sideSection {
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sectionMeta {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.description {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.55;
+  resize: vertical;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.description::placeholder {
+  color: var(--text-muted);
+}
+
+.description:hover {
+  border-color: var(--border-strong);
+}
+
+.description:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--accent-ring);
+}
+
+.progress {
+  height: 4px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--success);
+  transition: width var(--transition);
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.checkItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  transition: background var(--transition-fast);
+}
+
+.checkItem:hover {
+  background: var(--surface-2);
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 2px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--input-bg);
+  color: #fff;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.checkbox:hover {
+  border-color: var(--accent);
+}
+
+.checkbox:focus-visible {
+  outline: none;
+  box-shadow: var(--accent-ring);
+}
+
+.checkboxDone,
+.checkboxDone:hover {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.checkText {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.checkText:hover {
+  background: var(--input-bg);
+}
+
+.checkText:focus {
+  outline: none;
+  background: var(--input-bg);
+  border-color: var(--border-strong);
+}
+
+.checkTextDone {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.checkItem .removeItem {
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.checkItem:hover .removeItem,
+.checkItem:focus-within .removeItem {
+  opacity: 1;
+}
+
+.addItemRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 13px;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:hover {
+  border-color: var(--border-strong);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--accent-ring);
+}
+
+.dueRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dueRow .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dueHint {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.select {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.select:hover {
+  border-color: var(--border-strong);
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--accent-ring);
+}
+
+.labelList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.labelToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-align: left;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.labelToggle:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.labelToggle:focus-visible {
+  outline: none;
+  box-shadow: var(--accent-ring);
+}
+
+.labelToggleActive,
+.labelToggleActive:hover {
+  border-color: color-mix(in srgb, var(--label-color) 48%, var(--border));
+  background: color-mix(in srgb, var(--label-color) 15%, transparent);
+  color: var(--text);
+}
+
+.labelDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--label-color);
+}
+
+.labelName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.labelCheck {
+  flex: none;
+  color: var(--label-color);
+}
+
+.side .manageLabels {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0 6px;
+  margin-left: -6px;
+}
+
+.mutedText {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.timestamps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

@@ -1,0 +1,231 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent
+} from 'react'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { GripVertical, MoreHorizontal, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import type { Board, Card, Column, Filters } from '@shared/types'
+import { useI18n } from '@renderer/i18n'
+import { cx } from '@renderer/lib/cx'
+import { IconButton } from '@renderer/components/ui/IconButton'
+import { Menu } from '@renderer/components/ui/Menu'
+import { visibleCardsForColumn } from '@renderer/store/selectors'
+import { useAppStore } from '@renderer/store/store'
+import { CardComposer } from './CardComposer'
+import { CardItem } from './CardItem'
+import styles from './BoardColumn.module.css'
+
+const SORT_TRANSITION = { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+
+interface BoardColumnProps {
+  board: Board
+  column: Column
+  filters: Filters
+  hasFilters: boolean
+  dragDisabled: boolean
+  onOpenCard: (cardId: string) => void
+  onRequestWip: (column: Column) => void
+  onRequestClear: (column: Column) => void
+  onRequestDeleteColumn: (column: Column) => void
+  onRequestDeleteCard: (card: Card) => void
+}
+
+export function BoardColumn({
+  board,
+  column,
+  filters,
+  hasFilters,
+  dragDisabled,
+  onOpenCard,
+  onRequestWip,
+  onRequestClear,
+  onRequestDeleteColumn,
+  onRequestDeleteCard
+}: BoardColumnProps) {
+  const { t } = useI18n()
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, isOver } =
+    useSortable({
+      id: column.id,
+      data: { type: 'column' },
+      disabled: dragDisabled,
+      transition: SORT_TRANSITION
+    })
+
+  const renameColumn = useAppStore((state) => state.renameColumn)
+  const addCard = useAppStore((state) => state.addCard)
+  const duplicateCard = useAppStore((state) => state.duplicateCard)
+
+  const [titleDraft, setTitleDraft] = useState(column.title)
+  const cancelledRef = useRef(false)
+  const cardsRef = useRef<HTMLDivElement>(null)
+  const [composerOpen, setComposerOpen] = useState(false)
+
+  useEffect(() => {
+    setTitleDraft(column.title)
+  }, [column.title])
+
+  const commitTitle = () => {
+    if (cancelledRef.current) {
+      cancelledRef.current = false
+      setTitleDraft(column.title)
+      return
+    }
+    const trimmed = titleDraft.trim()
+    if (!trimmed) {
+      setTitleDraft(column.title)
+      return
+    }
+    if (trimmed !== column.title) renameColumn(board.id, column.id, trimmed)
+  }
+
+  const handleTitleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      event.currentTarget.blur()
+    } else if (event.key === 'Escape') {
+      cancelledRef.current = true
+      setTitleDraft(column.title)
+      event.currentTarget.blur()
+    }
+  }
+
+  const visibleCards = visibleCardsForColumn(board, column, filters)
+  const visibleIds = visibleCards.map((card) => card.id)
+
+  const total = column.cardIds.length
+  const limit = column.wipLimit
+  const countText = limit !== null ? `${total}/${limit}` : String(total)
+  const countTitle =
+    limit !== null
+      ? t('column.countWithLimit', { total, limit })
+      : t('column.count', { total })
+  const countClass =
+    limit !== null && total > limit
+      ? styles.countDanger
+      : limit !== null && total === limit
+        ? styles.countWarn
+        : undefined
+
+  const handleComposerSubmit = (title: string) => {
+    addCard(board.id, column.id, title)
+    requestAnimationFrame(() => {
+      const list = cardsRef.current
+      if (list) list.scrollTo({ top: list.scrollHeight })
+    })
+  }
+
+  const handleComposerClose = () => setComposerOpen(false)
+
+  const style: CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition: transition ?? undefined
+  }
+
+  return (
+    <section
+      ref={setNodeRef}
+      style={style}
+      aria-label={t('column.regionLabel', { title: column.title })}
+      className={cx(styles.column, isOver && !isDragging && styles.over, isDragging && styles.dragging)}
+    >
+      <header className={styles.header}>
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          className={cx(styles.grip, dragDisabled && styles.gripDisabled)}
+          aria-label={t('column.moveLabel')}
+          title={t('column.dragTitle')}
+          disabled={dragDisabled}
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical size={15} />
+        </button>
+        <input
+          className={styles.titleInput}
+          value={titleDraft}
+          onChange={(event) => setTitleDraft(event.target.value)}
+          onBlur={commitTitle}
+          onKeyDown={handleTitleKeyDown}
+          placeholder={t('column.titlePlaceholder')}
+          aria-label={t('column.titleLabel')}
+          spellCheck={false}
+        />
+        <span className={cx(styles.count, countClass)} title={countTitle}>
+          {countText}
+        </span>
+        <Menu
+          items={[
+            {
+              key: 'wip',
+              label: t('column.wipLimit'),
+              icon: <SlidersHorizontal size={15} />,
+              onSelect: () => onRequestWip(column)
+            },
+            {
+              key: 'clear',
+              label: t('column.clear'),
+              icon: <X size={15} />,
+              disabled: total === 0,
+              onSelect: () => onRequestClear(column)
+            },
+            {
+              key: 'delete',
+              label: t('column.delete'),
+              icon: <Trash2 size={15} />,
+              danger: true,
+              separatorBefore: true,
+              onSelect: () => onRequestDeleteColumn(column)
+            }
+          ]}
+          trigger={(props) => (
+            <IconButton label={t('column.actions')} size="sm" {...props}>
+              <MoreHorizontal size={15} />
+            </IconButton>
+          )}
+        />
+      </header>
+
+      <div ref={cardsRef} className={styles.cards}>
+        <SortableContext items={visibleIds} strategy={verticalListSortingStrategy}>
+          {visibleCards.map((card) => (
+            <CardItem
+              key={card.id}
+              card={card}
+              columnId={column.id}
+              labels={board.labels}
+              dragDisabled={dragDisabled}
+              onOpen={onOpenCard}
+              onDuplicate={(cardId) => duplicateCard(board.id, cardId)}
+              onRequestDelete={onRequestDeleteCard}
+            />
+          ))}
+        </SortableContext>
+        {visibleCards.length === 0 && (
+          <div className={styles.emptyHint}>
+            {hasFilters ? t('column.emptyFiltered') : t('column.emptyDrop')}
+          </div>
+        )}
+      </div>
+
+      <footer className={styles.footer}>
+        {composerOpen ? (
+          <CardComposer onSubmit={handleComposerSubmit} onClose={handleComposerClose} />
+        ) : (
+          <button
+            type="button"
+            className={styles.addCardButton}
+            onClick={() => setComposerOpen(true)}
+          >
+            <Plus size={15} />
+            <span>{t('column.addCard')}</span>
+          </button>
+        )}
+      </footer>
+    </section>
+  )
+}

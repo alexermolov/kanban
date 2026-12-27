@@ -1,0 +1,151 @@
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent
+} from 'react'
+import { Minus } from 'lucide-react'
+import type { MindmapNode as MindmapNodeModel } from '@shared/types'
+import { useI18n } from '@renderer/i18n'
+import { cx } from '@renderer/lib/cx'
+import { nodeSpecForDepth, type PositionedNode } from '@renderer/lib/mindmap-layout'
+import styles from './MindmapNode.module.css'
+
+interface MindmapNodeProps {
+  node: MindmapNodeModel
+  positioned: PositionedNode
+  isRoot: boolean
+  isSelected: boolean
+  isEditing: boolean
+  isDragSource: boolean
+  isDropTarget: boolean
+  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>, nodeId: string) => void
+  onDoubleClick: (nodeId: string) => void
+  onToggleCollapse: (nodeId: string) => void
+  onTextChange: (nodeId: string, text: string) => void
+  onFinishEdit: (commit: boolean) => void
+}
+
+export function MindmapNode({
+  node,
+  positioned,
+  isRoot,
+  isSelected,
+  isEditing,
+  isDragSource,
+  isDropTarget,
+  onPointerDown,
+  onDoubleClick,
+  onToggleCollapse,
+  onTextChange,
+  onFinishEdit
+}: MindmapNodeProps) {
+  const { t } = useI18n()
+  const editorRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (!isEditing) return
+    const textarea = editorRef.current
+    if (!textarea) return
+    textarea.focus()
+    textarea.select()
+  }, [isEditing])
+
+  // The inline metrics must stay in sync with the measurement in
+  // `mindmap-layout.ts`, otherwise text wrapping and node bounds would drift.
+  const spec = nodeSpecForDepth(positioned.depth)
+  const style = {
+    left: positioned.x,
+    top: positioned.y,
+    width: positioned.width,
+    height: positioned.height,
+    '--node-color': positioned.color,
+    fontSize: spec.fontSize,
+    fontWeight: spec.fontWeight,
+    lineHeight: `${spec.lineHeight}px`,
+    padding: `${spec.paddingY}px ${spec.paddingX}px`
+  } as CSSProperties
+
+  const depthClass = isRoot ? styles.root : positioned.depth === 1 ? styles.branch : styles.leaf
+  const className = cx(
+    styles.node,
+    depthClass,
+    isSelected && styles.selected,
+    isEditing && styles.editing,
+    isDragSource && styles.dragSource,
+    isDropTarget && styles.dropTarget
+  )
+
+  const handleEditorKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      onFinishEdit(true)
+    } else if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      onFinishEdit(false)
+    } else if (event.key === 'Tab') {
+      event.preventDefault()
+      event.stopPropagation()
+      onFinishEdit(true)
+    }
+  }
+
+  return (
+    <div
+      className={className}
+      style={style}
+      data-node-id={node.id}
+      role="treeitem"
+      aria-selected={isSelected}
+      onPointerDown={(event) => onPointerDown(event, node.id)}
+      onDoubleClick={(event) => {
+        const target = event.target as Element | null
+        if (target && target.closest('textarea, button')) return
+        event.stopPropagation()
+        onDoubleClick(node.id)
+      }}
+    >
+      {isEditing ? (
+        <textarea
+          ref={editorRef}
+          className={styles.editor}
+          value={node.text}
+          aria-label={t('mindmap.nodeText')}
+          spellCheck={false}
+          onChange={(event) => onTextChange(node.id, event.target.value)}
+          onKeyDown={handleEditorKeyDown}
+          onBlur={() => onFinishEdit(true)}
+        />
+      ) : (
+        <span className={styles.text}>{node.text}</span>
+      )}
+
+      {positioned.hasChildren && !isEditing && (
+        <button
+          type="button"
+          className={cx(
+            styles.toggle,
+            positioned.side === 'left' ? styles.toggleLeft : styles.toggleRight,
+            node.collapsed && styles.toggleCollapsed
+          )}
+          aria-label={
+            node.collapsed
+              ? t('mindmap.expandBranchCount', { count: positioned.hiddenDescendants })
+              : t('mindmap.collapseBranch')
+          }
+          title={node.collapsed ? t('mindmap.expand') : t('mindmap.collapse')}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            onToggleCollapse(node.id)
+          }}
+        >
+          {node.collapsed ? positioned.hiddenDescendants : <Minus size={13} />}
+        </button>
+      )}
+    </div>
+  )
+}

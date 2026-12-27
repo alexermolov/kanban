@@ -1,0 +1,9 @@
+.card {
+  width: calc(var(--column-w) - 18px);
+  padding: var(--card-pad-y) var(--card-pad-x);
+  border: 1px solid var(--card-hover-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-lg);
+  cursor: grabbing;
+}

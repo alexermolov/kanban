@@ -1,0 +1,117 @@
+export type Priority = 'none' | 'low' | 'medium' | 'high' | 'urgent'
+
+/** Top-level workspace mode: kanban boards or mindmap editor. */
+export type WorkspaceMode = 'kanban' | 'mindmap'
+
+export interface Label {
+  id: string
+  name: string
+  /** Hex color, e.g. `#ef4444`. */
+  color: string
+}
+
+export interface ChecklistItem {
+  id: string
+  text: string
+  done: boolean
+}
+
+export interface Card {
+  id: string
+  title: string
+  description: string
+  labelIds: string[]
+  /** Local date in `YYYY-MM-DD` format, or `null` when no due date is set. */
+  dueDate: string | null
+  priority: Priority
+  checklist: ChecklistItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Column {
+  id: string
+  title: string
+  cardIds: string[]
+  /** Maximum number of cards allowed in the column, or `null` for unlimited. */
+  wipLimit: number | null
+}
+
+export interface Board {
+  id: string
+  title: string
+  description: string
+  columns: Column[]
+  cards: Record<string, Card>
+  labels: Label[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type MindmapSide = 'left' | 'right'
+export type MindmapLayout = 'balanced' | 'right'
+
+export interface MindmapNode {
+  id: string
+  text: string
+  /** Hex color of the branch, or `null` to inherit from the nearest colored ancestor. */
+  color: string | null
+  /** Which side of the root the branch grows on (meaningful for root children). */
+  side: MindmapSide
+  collapsed: boolean
+  /** Ordered child node ids. */
+  children: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Mindmap {
+  id: string
+  title: string
+  layout: MindmapLayout
+  rootId: string
+  nodes: Record<string, MindmapNode>
+  createdAt: string
+  updatedAt: string
+}
+
+export type ThemeMode = 'light' | 'dark' | 'system'
+export type Density = 'comfortable' | 'compact'
+export type BoardBackground = 'default' | 'aurora' | 'sunset' | 'ocean' | 'forest' | 'mono'
+export type Language = 'ru' | 'en'
+
+export interface Settings {
+  /** Interface language. */
+  language: Language
+  theme: ThemeMode
+  /** Accent color as a hex string. */
+  accent: string
+  density: Density
+  background: BoardBackground
+  /** Ask for confirmation before destructive actions. */
+  confirmDelete: boolean
+}
+
+export interface Filters {
+  search: string
+  labelIds: string[]
+  priorities: Priority[]
+}
+
+/** Everything that is persisted to disk. */
+export interface PersistedState {
+  boards: Board[]
+  activeBoardId: string | null
+  mindmaps: Mindmap[]
+  activeMindmapId: string | null
+  mode: WorkspaceMode
+  settings: Settings
+}
+
+/** Shape of an exported `.json` file. */
+export interface ExportEnvelope {
+  app: 'kanban-desktop'
+  version: 1
+  exportedAt: string
+  state: PersistedState
+}

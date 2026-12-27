@@ -1,0 +1,58 @@
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  -webkit-app-region: no-drag;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.md {
+  width: 32px;
+  height: 32px;
+}
+
+.sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.iconButton:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.iconButton:active {
+  background: var(--surface-3);
+}
+
+.iconButton:focus-visible {
+  box-shadow: var(--accent-ring);
+}
+
+.iconButton:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.active:hover {
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+}
+
+.danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

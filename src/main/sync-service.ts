@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { app, safeStorage } from 'electron'
+import { app, net, safeStorage } from 'electron'
 import type {
   SyncAutoSyncConfig,
   SyncConfig,
@@ -18,6 +18,7 @@ const GITHUB_API_VERSION = '2022-11-28'
 const DEFAULT_GITLAB_BASE_URL = 'https://gitlab.com'
 const DEFAULT_FILE_NAME = 'kanban-desktop.json'
 const MAX_FILE_BYTES = 25 * 1024 * 1024
+const LOG_BODY_PREVIEW_CHARS = 2000
 const CONFIG_FILE_NAME = 'sync-config.json'
 const LEGACY_CONFIG_FILE_NAME = 'github-sync.json'
 const DEFAULT_AUTO_SYNC_INTERVAL_MINUTES = 15
@@ -36,6 +37,7 @@ interface StoredProviderConfig {
 
 interface StoredGitLabConfig extends StoredProviderConfig {
   baseUrl: string
+  project: string
 }
 
 interface StoredConfig {
@@ -127,6 +129,74 @@ function normalizeSnippetId(value: unknown): string {
   return ''
 }
 
+function normalizeProjectPath(value: unknown, baseUrl?: string): string {
+  if (typeof value !== 'string') return ''
+  let path = value.trim()
+  if (!path) return ''
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      const url = new URL(path)
+      path = url.pathname
+      if (baseUrl) {
+        const base = new URL(baseUrl)
+        if (base.origin === url.origin) {
+          const basePath = base.pathname.replace(/\/+$/, '')
+          if (basePath && (path === basePath || path.startsWith(`${basePath}/`))) {
+            path = path.slice(basePath.length)
+          }
+        }
+      }
+    } catch {
+      return ''
+    }
+  }
+  path = path.split(/[?#]/)[0] ?? ''
+  path = path.replace(/\/-\/.*$/, '')
+  path = path.replace(/\/api\/v4(?:\/.*)?$/i, '')
+  path = path.replace(/\.git$/i, '')
+  try {
+    path = decodeURIComponent(path)
+  } catch {
+    // Keep the original path when it is not valid percent-encoding.
+  }
+  path = path.replace(/^\/+|\/+$/g, '').replace(/\/+/g, '/')
+  if (!path) return ''
+  const segments = path.split('/')
+  if (segments.length < 2) return ''
+  if (!segments.every((segment) => /^[^/\s?#]+$/.test(segment))) return ''
+  return path
+}
+
+function extractProjectFromSnippetUrl(value: unknown, baseUrl?: string): string {
+  if (typeof value !== 'string') return ''
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  let path = trimmed
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed)
+      path = url.pathname
+      if (baseUrl) {
+        const base = new URL(baseUrl)
+        if (base.origin === url.origin) {
+          const basePath = base.pathname.replace(/\/+$/, '')
+          if (basePath && (path === basePath || path.startsWith(`${basePath}/`))) {
+            path = path.slice(basePath.length)
+          }
+        }
+      }
+    } catch {
+      return ''
+    }
+  }
+  path = path.split(/[?#]/)[0] ?? ''
+  const match =
+    /^(.+?)\/-\/snippets\/\d+(?:\/|$)/i.exec(path) ??
+    /^(.+?)\/snippets\/\d+(?:\/|$)/i.exec(path)
+  if (!match?.[1]) return ''
+  return normalizeProjectPath(match[1])
+}
+
 function sanitizeFileName(value: unknown): string {
   if (typeof value === 'string' && /^[\w.\- ]+\.json$/i.test(value)) return value
   return DEFAULT_FILE_NAME
@@ -181,7 +251,7 @@ function defaultConfig(): StoredConfig {
   return {
     provider: 'github',
     github: defaultProviderConfig(),
-    gitlab: { ...defaultProviderConfig(), baseUrl: DEFAULT_GITLAB_BASE_URL },
+    gitlab: { ...defaultProviderConfig(), baseUrl: DEFAULT_GITLAB_BASE_URL, project: '' },
     autoSync: defaultAutoSyncConfig()
   }
 }
@@ -207,10 +277,11 @@ function sanitizeStoredConfig(raw: unknown): StoredConfig {
   const github = sanitizeProviderConfig(raw.github, normalizeGistId)
   const gitlabBase = sanitizeProviderConfig(raw.gitlab, normalizeSnippetId)
   const baseUrl = isRecord(raw.gitlab) ? normalizeBaseUrl(raw.gitlab.baseUrl) : DEFAULT_GITLAB_BASE_URL
+  const project = isRecord(raw.gitlab) ? normalizeProjectPath(raw.gitlab.project, baseUrl) : ''
   return {
     provider,
     github,
-    gitlab: { ...gitlabBase, baseUrl },
+    gitlab: { ...gitlabBase, baseUrl, project },
     autoSync: sanitizeAutoSyncConfig(raw.autoSync)
   }
 }
@@ -244,7 +315,11 @@ function toPublicConfig(config: StoredConfig): SyncConfig {
   return {
     provider: config.provider,
     github: toPublicProvider(config.github),
-    gitlab: { ...toPublicProvider(config.gitlab), baseUrl: config.gitlab.baseUrl },
+    gitlab: {
+      ...toPublicProvider(config.gitlab),
+      baseUrl: config.gitlab.baseUrl,
+      project: config.gitlab.project
+    },
     autoSync: config.autoSync
   }
 }
@@ -258,9 +333,56 @@ function extractErrorMessage(body: unknown, fallback: string): string {
   return fallback
 }
 
-async function readErrorBody(response: Awaited<ReturnType<typeof fetch>>): Promise<unknown> {
+function redactHeaders(headers: Record<string, string>): Record<string, string> {
+  const redacted: Record<string, string> = {}
+  for (const [name, value] of Object.entries(headers)) {
+    const lower = name.toLowerCase()
+    redacted[name] =
+      lower === 'authorization' || lower === 'private-token' || lower === 'cookie'
+        ? '[redacted]'
+        : value
+  }
+  return redacted
+}
+
+function previewBody(text: string): string {
+  if (text.length <= LOG_BODY_PREVIEW_CHARS) return text
+  return `${text.slice(0, LOG_BODY_PREVIEW_CHARS)}… (+${text.length - LOG_BODY_PREVIEW_CHARS} chars)`
+}
+
+function logRequest(
+  service: string,
+  method: string,
+  url: string,
+  headers: Record<string, string>,
+  body?: string
+): void {
+  const bodyPart =
+    body === undefined
+      ? ''
+      : ` bodyBytes=${Buffer.byteLength(body, 'utf8')} body=${previewBody(body)}`
+  console.log(
+    `[sync] ${service} request ${method} ${url} headers=${JSON.stringify(redactHeaders(headers))}${bodyPart}`
+  )
+}
+
+function logResponse(
+  service: string,
+  method: string,
+  url: string,
+  response: Response,
+  body: string
+): void {
+  const statusText = response.statusText ? ` ${response.statusText}` : ''
+  console.log(
+    `[sync] ${service} response ${method} ${url} status=${response.status}${statusText} ` +
+      `bodyBytes=${Buffer.byteLength(body, 'utf8')} body=${previewBody(body)}`
+  )
+}
+
+function parseJsonOrNull(text: string): unknown {
   try {
-    return (await response.json()) as unknown
+    return JSON.parse(text) as unknown
   } catch {
     return null
   }
@@ -283,11 +405,43 @@ function failure(
   return { ok: false, provider, errorCode: 'unknown', error: errorMessage(error) }
 }
 
+/**
+ * Issues a request through Electron's Chromium network stack instead of Node's
+ * bundled `fetch`. Chromium honours the OS certificate store and the system
+ * proxy configuration, so corporate TLS chains (e.g. an internal root CA)
+ * validate correctly. Node's `fetch` ships its own CA list and fails with
+ * `SELF_SIGNED_CERT_IN_CHAIN` on such networks.
+ */
+function syncFetch(url: string, init: RequestInit): Promise<Response> {
+  return net.fetch(url, init)
+}
+
+/** Turns a thrown network error into a user-facing message, surfacing TLS causes. */
+function networkErrorMessage(error: unknown): string {
+  const base = errorMessage(error)
+  const cause =
+    typeof error === 'object' && error !== null && 'cause' in error
+      ? (error as { cause?: unknown }).cause
+      : undefined
+  const causeText = cause instanceof Error ? cause.message : ''
+  const combined = `${base} ${causeText}`.toLowerCase()
+  if (
+    combined.includes('self_signed') ||
+    combined.includes('certificate') ||
+    combined.includes('cert_')
+  ) {
+    return `${base}${causeText ? ` (${causeText})` : ''}`
+  }
+  return base
+}
+
 async function githubRequest(
   path: string,
   token: string,
   init: { method?: string; body?: string } = {}
 ): Promise<unknown> {
+  const method = init.method ?? 'GET'
+  const url = `${GITHUB_API_BASE}${path}`
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
@@ -295,26 +449,37 @@ async function githubRequest(
     'User-Agent': 'kanban-desktop'
   }
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
+  logRequest('GitHub', method, url, headers, init.body)
 
-  let response: Awaited<ReturnType<typeof fetch>>
+  let response: Awaited<ReturnType<typeof syncFetch>>
   try {
-    response = await fetch(`${GITHUB_API_BASE}${path}`, {
-      method: init.method ?? 'GET',
+    response = await syncFetch(url, {
+      method,
       headers,
       body: init.body
     })
   } catch (error) {
-    throw new SyncApiError('network', errorMessage(error))
+    console.warn(`[sync] GitHub request failed ${method} ${url}`, networkErrorMessage(error))
+    throw new SyncApiError('network', networkErrorMessage(error))
   }
 
+  let bodyText: string
+  try {
+    bodyText = await response.text()
+  } catch (error) {
+    console.warn(`[sync] GitHub failed to read response body ${method} ${url}`, errorMessage(error))
+    throw new SyncApiError('network', networkErrorMessage(error))
+  }
+  logResponse('GitHub', method, url, response, bodyText)
+
   if (!response.ok) {
-    const body = await readErrorBody(response)
+    const body = parseJsonOrNull(bodyText)
     const detail = extractErrorMessage(body, `GitHub API responded with ${response.status}`)
     throw new SyncApiError(mapStatusToCode(response.status) ?? 'unknown', detail)
   }
 
   try {
-    return (await response.json()) as unknown
+    return JSON.parse(bodyText) as unknown
   } catch (error) {
     throw new SyncApiError('invalid_data', errorMessage(error))
   }
@@ -338,19 +503,31 @@ function asGist(value: unknown): GistResponse {
 }
 
 async function fetchRawText(url: string, headers: Record<string, string>, serviceName: string): Promise<string> {
-  let response: Awaited<ReturnType<typeof fetch>>
+  logRequest(serviceName, 'GET', url, headers)
+  let response: Awaited<ReturnType<typeof syncFetch>>
   try {
-    response = await fetch(url, { headers })
+    response = await syncFetch(url, { headers })
   } catch (error) {
-    throw new SyncApiError('network', errorMessage(error))
+    console.warn(`[sync] ${serviceName} raw request failed GET ${url}`, networkErrorMessage(error))
+    throw new SyncApiError('network', networkErrorMessage(error))
   }
+
+  let text: string
+  try {
+    text = await response.text()
+  } catch (error) {
+    console.warn(`[sync] ${serviceName} failed to read raw response GET ${url}`, errorMessage(error))
+    throw new SyncApiError('network', networkErrorMessage(error))
+  }
+  logResponse(serviceName, 'GET', url, response, text)
+
   if (!response.ok) {
     throw new SyncApiError(
       mapStatusToCode(response.status) ?? 'unknown',
       `${serviceName} raw file responded with ${response.status}`
     )
   }
-  return response.text()
+  return text
 }
 
 async function pushGitHub(
@@ -417,16 +594,10 @@ async function pullGitHub(
   }
 }
 
-interface GitLabSnippetFile {
-  path?: string
-  raw_url?: string
-}
-
 interface GitLabSnippetResponse {
   id?: number | string
   web_url?: string
   updated_at?: string
-  files?: GitLabSnippetFile[]
 }
 
 function asSnippet(value: unknown): GitLabSnippetResponse {
@@ -439,35 +610,52 @@ async function gitlabRequest(
   token: string,
   init: { method?: string; body?: string } = {}
 ): Promise<unknown> {
+  const method = init.method ?? 'GET'
+  const url = `${baseUrl}/api/v4${path}`
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'PRIVATE-TOKEN': token,
     'User-Agent': 'kanban-desktop'
   }
   if (init.body !== undefined) headers['Content-Type'] = 'application/json'
+  logRequest('GitLab', method, url, headers, init.body)
 
-  let response: Awaited<ReturnType<typeof fetch>>
+  let response: Awaited<ReturnType<typeof syncFetch>>
   try {
-    response = await fetch(`${baseUrl}/api/v4${path}`, {
-      method: init.method ?? 'GET',
+    response = await syncFetch(url, {
+      method,
       headers,
       body: init.body
     })
   } catch (error) {
-    throw new SyncApiError('network', errorMessage(error))
+    console.warn(`[sync] GitLab request failed ${method} ${url}`, networkErrorMessage(error))
+    throw new SyncApiError('network', networkErrorMessage(error))
   }
 
+  let bodyText: string
+  try {
+    bodyText = await response.text()
+  } catch (error) {
+    console.warn(`[sync] GitLab failed to read response body ${method} ${url}`, errorMessage(error))
+    throw new SyncApiError('network', networkErrorMessage(error))
+  }
+  logResponse('GitLab', method, url, response, bodyText)
+
   if (!response.ok) {
-    const body = await readErrorBody(response)
+    const body = parseJsonOrNull(bodyText)
     const detail = extractErrorMessage(body, `GitLab API responded with ${response.status}`)
     throw new SyncApiError(mapStatusToCode(response.status) ?? 'unknown', detail)
   }
 
   try {
-    return (await response.json()) as unknown
+    return JSON.parse(bodyText) as unknown
   } catch (error) {
     throw new SyncApiError('invalid_data', errorMessage(error))
   }
+}
+
+function gitlabSnippetScope(config: StoredGitLabConfig): string {
+  return config.project ? `/projects/${encodeURIComponent(config.project)}` : ''
 }
 
 async function pushGitLab(
@@ -475,18 +663,19 @@ async function pushGitLab(
   token: string,
   payload: string
 ): Promise<PushOutcome> {
+  const scope = gitlabSnippetScope(config)
   let snippet: GitLabSnippetResponse
   let targetId = config.targetId
   if (targetId) {
     snippet = asSnippet(
-      await gitlabRequest(config.baseUrl, `/snippets/${targetId}`, token, {
+      await gitlabRequest(config.baseUrl, `${scope}/snippets/${targetId}`, token, {
         method: 'PUT',
         body: JSON.stringify({ content: payload, file_name: config.fileName })
       })
     )
   } else {
     snippet = asSnippet(
-      await gitlabRequest(config.baseUrl, '/snippets', token, {
+      await gitlabRequest(config.baseUrl, `${scope}/snippets`, token, {
         method: 'POST',
         body: JSON.stringify({
           title: 'Kanban Desktop backup',
@@ -512,24 +701,15 @@ async function pushGitLab(
 }
 
 async function pullGitLab(config: StoredGitLabConfig, token: string): Promise<PullOutcome> {
+  const scope = gitlabSnippetScope(config)
   const snippet = asSnippet(
-    await gitlabRequest(config.baseUrl, `/snippets/${config.targetId}`, token)
+    await gitlabRequest(config.baseUrl, `${scope}/snippets/${config.targetId}`, token)
   )
-  const files = Array.isArray(snippet.files) ? snippet.files : []
-  const file =
-    files.find((entry) => entry && entry.path === config.fileName) ??
-    (files.length === 1 ? files[0] : undefined)
-  if (!file) {
-    throw new SyncApiError('empty', `Snippet has no ${config.fileName} file`)
-  }
 
-  let rawUrl = typeof file.raw_url === 'string' && file.raw_url ? file.raw_url : ''
-  if (rawUrl && !/^https?:\/\//i.test(rawUrl)) {
-    rawUrl = `${config.baseUrl}/${rawUrl.replace(/^\/+/, '')}`
-  }
-  if (!rawUrl) {
-    rawUrl = `${config.baseUrl}/api/v4/snippets/${config.targetId}/raw`
-  }
+  // file.raw_url from the snippet API points at a Web UI path (/snippets/:id/raw/master/:file)
+  // that requires session authentication and returns an HTML login page when accessed with
+  // PRIVATE-TOKEN. Always use the API raw endpoint instead: it accepts PRIVATE-TOKEN directly.
+  const rawUrl = `${config.baseUrl}/api/v4${scope}/snippets/${config.targetId}/raw`
 
   const data = await fetchRawText(
     rawUrl,
@@ -576,6 +756,16 @@ export class SyncService {
         this.config = defaultConfig()
       }
     }
+    console.log(`[sync] loaded config from ${this.filePath}`, {
+      provider: this.config.provider,
+      githubTargetId: this.config.github.targetId,
+      gitlabTargetId: this.config.gitlab.targetId,
+      gitlabBaseUrl: this.config.gitlab.baseUrl,
+      gitlabProject: this.config.gitlab.project,
+      githubFileName: this.config.github.fileName,
+      gitlabFileName: this.config.gitlab.fileName,
+      autoSync: this.config.autoSync
+    })
     return this.config
   }
 
@@ -620,18 +810,42 @@ export class SyncService {
     } else if (typeof input.token === 'string' && input.token.trim() !== '') {
       target.token = encodeToken(input.token.trim())
     }
+    if (provider === 'gitlab' && typeof input.baseUrl === 'string') {
+      config.gitlab.baseUrl = normalizeBaseUrl(input.baseUrl)
+    }
+    if (provider === 'gitlab' && typeof input.project === 'string') {
+      const project = normalizeProjectPath(input.project, config.gitlab.baseUrl)
+      if (input.project.trim() !== '' && project === '') {
+        console.warn(
+          `[sync] gitlab project path was not recognized and stored as empty: ` +
+            JSON.stringify(input.project)
+        )
+      }
+      config.gitlab.project = project
+    }
     if (typeof input.targetId === 'string') {
-      target.targetId =
+      const normalized =
         provider === 'github'
           ? normalizeGistId(input.targetId)
           : normalizeSnippetId(input.targetId)
+      if (provider === 'gitlab' && !config.gitlab.project) {
+        const inferredProject = extractProjectFromSnippetUrl(input.targetId, config.gitlab.baseUrl)
+        if (inferredProject) {
+          config.gitlab.project = inferredProject
+          console.log('[sync] gitlab project inferred from snippet URL', inferredProject)
+        }
+      }
+      if (input.targetId.trim() !== '' && normalized === '') {
+        console.warn(
+          `[sync] ${provider} target id/URL was not recognized and stored as empty: ` +
+            JSON.stringify(input.targetId)
+        )
+      }
+      target.targetId = normalized
     }
     if (typeof input.fileName === 'string') {
       const fileName = sanitizeFileName(input.fileName)
       if (fileName) target.fileName = fileName
-    }
-    if (provider === 'gitlab' && typeof input.baseUrl === 'string') {
-      config.gitlab.baseUrl = normalizeBaseUrl(input.baseUrl)
     }
     if (input.autoSync) {
       if (typeof input.autoSync.enabled === 'boolean') {
@@ -642,6 +856,16 @@ export class SyncService {
       }
     }
     await this.saveConfig(config)
+    console.log('[sync] config saved', {
+      provider: config.provider,
+      targetId: activeProviderConfig(config).targetId,
+      fileName: activeProviderConfig(config).fileName,
+      ...(config.provider === 'gitlab'
+        ? { baseUrl: config.gitlab.baseUrl, project: config.gitlab.project }
+        : {}),
+      hasToken: activeProviderConfig(config).token !== undefined,
+      autoSync: config.autoSync
+    })
     return toPublicConfig(config)
   }
 
@@ -650,7 +874,19 @@ export class SyncService {
     const provider = config.provider
     const providerConfig = activeProviderConfig(config)
     const token = decodeToken(providerConfig.token)
-    if (!token) return { ok: false, provider, errorCode: 'token_required' }
+    console.log('[sync] push started', {
+      provider,
+      targetId: providerConfig.targetId || '(empty — will create new storage)',
+      fileName: providerConfig.fileName,
+      ...(provider === 'gitlab'
+        ? { baseUrl: config.gitlab.baseUrl, project: config.gitlab.project }
+        : {}),
+      payloadBytes: Buffer.byteLength(payload, 'utf8')
+    })
+    if (!token) {
+      console.warn('[sync] push aborted: token is missing or could not be decrypted', provider)
+      return { ok: false, provider, errorCode: 'token_required' }
+    }
 
     try {
       const outcome =
@@ -662,6 +898,12 @@ export class SyncService {
       providerConfig.lastSyncAt = now
       providerConfig.lastSyncDirection = 'push'
       await this.saveConfig(config)
+      console.log('[sync] push succeeded', {
+        provider,
+        targetId: outcome.targetId,
+        url: outcome.url,
+        updatedAt: outcome.updatedAt ?? now
+      })
       return {
         ok: true,
         provider,
@@ -670,7 +912,9 @@ export class SyncService {
         updatedAt: outcome.updatedAt ?? now
       }
     } catch (error) {
-      return failure(provider, error)
+      const result = failure(provider, error)
+      console.warn('[sync] push failed', provider, result.errorCode, result.error)
+      return result
     }
   }
 
@@ -679,16 +923,36 @@ export class SyncService {
     const provider = config.provider
     const providerConfig = activeProviderConfig(config)
     const token = decodeToken(providerConfig.token)
-    if (!token) return { ok: false, provider, errorCode: 'token_required' }
-    if (!providerConfig.targetId) return { ok: false, provider, errorCode: 'target_required' }
+    console.log('[sync] pull started', {
+      provider,
+      targetId: providerConfig.targetId,
+      fileName: providerConfig.fileName,
+      ...(provider === 'gitlab'
+        ? { baseUrl: config.gitlab.baseUrl, project: config.gitlab.project }
+        : {})
+    })
+    if (!token) {
+      console.warn('[sync] pull aborted: token is missing or could not be decrypted', provider)
+      return { ok: false, provider, errorCode: 'token_required' }
+    }
+    if (!providerConfig.targetId) {
+      console.warn('[sync] pull aborted: target id is empty', provider)
+      return { ok: false, provider, errorCode: 'target_required' }
+    }
 
     try {
       const outcome =
         provider === 'github'
           ? await pullGitHub(providerConfig, token)
           : await pullGitLab(providerConfig as StoredGitLabConfig, token)
-      if (!outcome.data.trim()) return { ok: false, provider, errorCode: 'empty' }
+      if (!outcome.data.trim()) {
+        console.warn('[sync] pull failed: downloaded data is empty', provider)
+        return { ok: false, provider, errorCode: 'empty' }
+      }
       if (Buffer.byteLength(outcome.data, 'utf8') > MAX_FILE_BYTES) {
+        console.warn('[sync] pull failed: downloaded data is too large', provider, {
+          bytes: Buffer.byteLength(outcome.data, 'utf8')
+        })
         return { ok: false, provider, errorCode: 'too_large' }
       }
 
@@ -699,6 +963,7 @@ export class SyncService {
           exportedAt = parsed.exportedAt
         }
       } catch {
+        console.warn('[sync] pull failed: downloaded data is not valid JSON', provider)
         return { ok: false, provider, errorCode: 'invalid_data' }
       }
 
@@ -707,6 +972,13 @@ export class SyncService {
       providerConfig.lastSyncDirection = 'pull'
       await this.saveConfig(config)
       const updatedAt = outcome.updatedAt ?? now
+      console.log('[sync] pull succeeded', {
+        provider,
+        targetId: providerConfig.targetId,
+        updatedAt,
+        exportedAt,
+        dataBytes: Buffer.byteLength(outcome.data, 'utf8')
+      })
       return {
         ok: true,
         provider,
@@ -716,7 +988,9 @@ export class SyncService {
         exportedAt
       }
     } catch (error) {
-      return failure(provider, error)
+      const result = failure(provider, error)
+      console.warn('[sync] pull failed', provider, result.errorCode, result.error)
+      return result
     }
   }
 }

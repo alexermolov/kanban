@@ -187,6 +187,7 @@ export function registerIpcHandlers({ repository, syncService, getWindow }: IpcD
     if (typeof input.targetId === 'string') cleaned.targetId = input.targetId
     if (typeof input.fileName === 'string') cleaned.fileName = input.fileName
     if (typeof input.baseUrl === 'string') cleaned.baseUrl = input.baseUrl
+    if (typeof input.project === 'string') cleaned.project = input.project
     if (isRecord(input.autoSync)) {
       const autoSync: SyncAutoSyncInput = {}
       if (typeof input.autoSync.enabled === 'boolean') autoSync.enabled = input.autoSync.enabled

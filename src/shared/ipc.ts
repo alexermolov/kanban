@@ -83,6 +83,8 @@ export interface SyncProviderConfig {
 
 export interface GitLabProviderConfig extends SyncProviderConfig {
   baseUrl: string
+  /** Project path (`group/project`) for project snippets; empty for personal snippets. */
+  project: string
 }
 
 export interface SyncAutoSyncConfig {
@@ -111,6 +113,8 @@ export interface SyncConfigureInput {
   fileName?: string
   /** GitLab server URL; ignored for GitHub. */
   baseUrl?: string
+  /** GitLab project path or project URL for project snippets; empty for personal snippets. */
+  project?: string
   autoSync?: SyncAutoSyncInput
 }
 

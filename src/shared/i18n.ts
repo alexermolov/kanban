@@ -279,7 +279,12 @@ const ru = {
     'Вставьте ID существующего snippet или ссылку на него. Без ID при первой отправке будет создан новый приватный snippet.',
   'sync.gitlabUrl': 'Адрес GitLab',
   'sync.gitlabUrlPlaceholder': 'https://gitlab.com',
-  'sync.gitlabUrlHint': 'Адрес сервера GitLab. Для gitlab.com оставьте значение по умолчанию.',
+  'sync.gitlabUrlHint':
+    'Корневой адрес сервера GitLab, например https://gitlab.com. Без пути к проекту или группе.',
+  'sync.gitlabProject': 'Проект GitLab',
+  'sync.gitlabProjectPlaceholder': 'group/project или ссылка на проект',
+  'sync.gitlabProjectHint':
+    'Путь проекта или ссылка на него, например https://gitlab.example.com/group/project. Snippet будет создан внутри проекта. Оставьте пустым для личного snippet.',
   'sync.push': 'Отправить в облако',
   'sync.pull': 'Загрузить из облака',
   'sync.clearToken': 'Очистить токен',
@@ -779,7 +784,12 @@ const en: Record<TranslationKey, string> = {
     'Paste the ID of an existing snippet or a link to it. Without an ID a new private snippet is created on the first upload.',
   'sync.gitlabUrl': 'GitLab URL',
   'sync.gitlabUrlPlaceholder': 'https://gitlab.com',
-  'sync.gitlabUrlHint': 'GitLab server URL. Leave the default for gitlab.com.',
+  'sync.gitlabUrlHint':
+    'GitLab server root URL, e.g. https://gitlab.com. Without a project or group path.',
+  'sync.gitlabProject': 'GitLab project',
+  'sync.gitlabProjectPlaceholder': 'group/project or project URL',
+  'sync.gitlabProjectHint':
+    'Project path or a link to it, e.g. https://gitlab.example.com/group/project. The snippet is created inside the project. Leave blank for a personal snippet.',
   'sync.push': 'Upload to cloud',
   'sync.pull': 'Download from cloud',
   'sync.clearToken': 'Clear token',

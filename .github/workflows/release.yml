@@ -21,10 +21,6 @@ jobs:
             artifact: windows
             args: --win
             files: dist/*.exe
-          - os: macos-latest
-            artifact: macos
-            args: --mac --universal
-            files: dist/*.dmg
           - os: ubuntu-latest
             artifact: linux
             args: --linux

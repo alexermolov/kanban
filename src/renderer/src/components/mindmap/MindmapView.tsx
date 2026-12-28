@@ -8,6 +8,7 @@ import {
   isDescendantOf
 } from '@shared/mindmap-tree'
 import type { MindmapSide } from '@shared/types'
+import { NEW_NODE_EVENT } from '@renderer/hooks/useHotkeys'
 import { useResolvedTheme } from '@renderer/hooks/useResolvedTheme'
 import { useI18n } from '@renderer/i18n'
 import { buildMindmapSvg, svgToPngDataUrl } from '@renderer/lib/mindmap-export'
@@ -48,6 +49,7 @@ export function MindmapView() {
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const editSessionRef = useRef<EditSession | null>(null)
+  const addSiblingRef = useRef<(() => void) | null>(null)
 
   const mindmapId = mindmap?.id ?? null
   const rootId = mindmap?.rootId ?? null
@@ -204,6 +206,8 @@ export function MindmapView() {
     }
     beginNewNodeSession(nodeId, parentId, t('default.newBranch'))
   }
+
+  addSiblingRef.current = addSibling
 
   const handleSelectNode = (nodeId: string | null) => {
     if (editSessionRef.current) finishEditing(true)
@@ -504,6 +508,14 @@ export function MindmapView() {
     requestDeleteNode,
     toggleCollapse
   ])
+
+  useEffect(() => {
+    const handleNewNode = () => {
+      addSiblingRef.current?.()
+    }
+    window.addEventListener(NEW_NODE_EVENT, handleNewNode)
+    return () => window.removeEventListener(NEW_NODE_EVENT, handleNewNode)
+  }, [])
 
   // --- Render ----------------------------------------------------------------
 

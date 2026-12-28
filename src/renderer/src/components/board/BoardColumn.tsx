@@ -11,6 +11,7 @@ import { ArrowUpDown, Check, GripVertical, MoreHorizontal, Palette, Plus, Slider
 import { ACCENT_ELEMENT_COLORS } from '@shared/constants'
 import type { Board, Card, Column, Filters } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
+import { NEW_CARD_EVENT } from '@renderer/hooks/useHotkeys'
 import { cx } from '@renderer/lib/cx'
 import { IconButton } from '@renderer/components/ui/IconButton'
 import { Menu } from '@renderer/components/ui/Menu'
@@ -67,6 +68,17 @@ export function BoardColumn({
   const cancelledRef = useRef(false)
   const cardsRef = useRef<HTMLDivElement>(null)
   const [composerOpen, setComposerOpen] = useState(false)
+
+  useEffect(() => {
+    const handleNewCard = (event: Event) => {
+      const customEvent = event as CustomEvent<{ columnId: string }>
+      if (customEvent.detail?.columnId === column.id) {
+        setComposerOpen(true)
+      }
+    }
+    window.addEventListener(NEW_CARD_EVENT, handleNewCard)
+    return () => window.removeEventListener(NEW_CARD_EVENT, handleNewCard)
+  }, [column.id])
 
   useEffect(() => {
     setTitleDraft(column.title)

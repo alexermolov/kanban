@@ -99,19 +99,19 @@ export const BOARD_BACKGROUNDS: readonly BoardBackgroundDef[] = [
     light:
       'linear-gradient(160deg, #d3e9ff 0%, #e9f1fa 46%, #d2f1ec 100%), radial-gradient(900px 560px at 100% 108%, rgba(14, 165, 233, 0.22), transparent 60%)',
     dark:
-      'linear-gradient(160deg, #0a1a2e 0%, #0e1116 55%, #081d20 100%), radial-gradient(900px 560px at 100% 108%, rgba(14, 165, 233, 0.26), transparent 60%)'
+      'linear-gradient(160deg, #16233a 0%, #1b1e24 55%, #14262a 100%), radial-gradient(900px 560px at 100% 108%, rgba(14, 165, 233, 0.26), transparent 60%)'
   },
   {
     id: 'forest',
     light:
       'linear-gradient(160deg, #d9f0e0 0%, #eaf2ec 50%, #e4eecf 100%), radial-gradient(900px 560px at 0% 108%, rgba(34, 197, 94, 0.2), transparent 60%)',
     dark:
-      'linear-gradient(160deg, #0a1c13 0%, #0e1116 55%, #101a0c 100%), radial-gradient(900px 560px at 0% 108%, rgba(34, 197, 94, 0.22), transparent 60%)'
+      'linear-gradient(160deg, #15241b 0%, #1b1e24 55%, #182216 100%), radial-gradient(900px 560px at 0% 108%, rgba(34, 197, 94, 0.22), transparent 60%)'
   },
   {
     id: 'mono',
     light: 'linear-gradient(160deg, #e2e5ec 0%, #f4f5f8 100%)',
-    dark: 'linear-gradient(160deg, #171a21 0%, #0e1116 100%)'
+    dark: 'linear-gradient(160deg, #23262d 0%, #1b1e24 100%)'
   }
 ]
 

@@ -259,7 +259,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                       className={styles.backgroundPreview}
                       style={{
                         backgroundImage: image === 'transparent' ? undefined : image,
-                        backgroundColor: resolvedTheme === 'dark' ? '#0f1115' : '#f2f3f7'
+                        backgroundColor: resolvedTheme === 'dark' ? '#1b1e24' : '#f2f3f7'
                       }}
                       aria-hidden
                     />

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { Check, Archive, Copy, Plus, Tags, Trash2, X } from 'lucide-react'
+import { Check, Archive, Copy, Link, Plus, Tags, Trash2, X } from 'lucide-react'
 import { ACCENT_ELEMENT_COLORS, PRIORITY_ORDER } from '@shared/constants'
 import type { Card, Priority } from '@shared/types'
 import { newId } from '@shared/utils'
@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@renderer/components/ui/ConfirmDialog'
 import { IconButton } from '@renderer/components/ui/IconButton'
 import { Modal } from '@renderer/components/ui/Modal'
 import { ColorSwatches } from '@renderer/components/board/ColorSwatches'
+import { MarkdownRenderer } from './MarkdownRenderer'
 import styles from './CardModal.module.css'
 
 interface CardModalProps {
@@ -35,6 +36,7 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
   const [titleDraft, setTitleDraft] = useState(card?.title ?? '')
   const [newItem, setNewItem] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [descriptionMode, setDescriptionMode] = useState<'edit' | 'preview'>('edit')
 
   const externalTitle = card?.title ?? ''
   useEffect(() => {
@@ -52,6 +54,13 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
   if (!board || !card) return null
 
   const column = board.columns.find((item) => item.cardIds.includes(card.id))
+
+  const relatedCards = card.relatedCardIds
+    .map((id) => board.cards[id])
+    .filter((c): c is Card => Boolean(c))
+  const relationCandidates = Object.values(board.cards).filter(
+    (c) => c.id !== card.id && !card.relatedCardIds.includes(c.id) && !c.archived
+  )
 
   const commitTitle = () => {
     const trimmed = titleDraft.trim()
@@ -165,17 +174,41 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
         <div className={styles.layout}>
           <div className={styles.main}>
             <section>
-              <h3 className={styles.sectionTitle}>{t('card.description')}</h3>
-              <textarea
-                className={styles.description}
-                rows={5}
-                value={card.description}
-                placeholder={t('card.descriptionPlaceholder')}
-                aria-label={t('card.descriptionLabel')}
-                onChange={(event) =>
-                  updateCard(boardId, cardId, { description: event.target.value })
-                }
-              />
+              <div className={styles.descriptionHeader}>
+                <h3 className={styles.sectionTitle}>{t('card.description')}</h3>
+                <div className={styles.descriptionTabs}>
+                  <button
+                    type="button"
+                    className={cx(styles.tab, descriptionMode === 'edit' && styles.tabActive)}
+                    onClick={() => setDescriptionMode('edit')}
+                  >
+                    {t('card.editTab')}
+                  </button>
+                  <button
+                    type="button"
+                    className={cx(styles.tab, descriptionMode === 'preview' && styles.tabActive)}
+                    onClick={() => setDescriptionMode('preview')}
+                  >
+                    {t('card.previewTab')}
+                  </button>
+                </div>
+              </div>
+              {descriptionMode === 'edit' ? (
+                <textarea
+                  className={styles.description}
+                  rows={5}
+                  value={card.description}
+                  placeholder={t('card.descriptionPlaceholder')}
+                  aria-label={t('card.descriptionLabel')}
+                  onChange={(event) =>
+                    updateCard(boardId, cardId, { description: event.target.value })
+                  }
+                />
+              ) : (
+                <div className={styles.markdownBody}>
+                  <MarkdownRenderer text={card.description} />
+                </div>
+              )}
             </section>
 
             <section>
@@ -290,6 +323,58 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
               >
                 {t('card.manageLabels')}
               </Button>
+            </section>
+
+            <section className={styles.sideSection}>
+              <h3 className={styles.sectionTitle}>
+                <Link size={14} />
+                <span>{t('card.related')}</span>
+              </h3>
+              {relatedCards.length > 0 && (
+                <ul className={styles.relatedList}>
+                  {relatedCards.map((related) => (
+                    <li key={related.id} className={styles.relatedItem}>
+                      <span className={styles.relatedTitle}>{related.title}</span>
+                      <IconButton
+                        label={t('card.removeRelation')}
+                        size="sm"
+                        onClick={() =>
+                          updateCard(boardId, cardId, {
+                            relatedCardIds: card.relatedCardIds.filter((id) => id !== related.id)
+                          })
+                        }
+                      >
+                        <X size={14} />
+                      </IconButton>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {relationCandidates.length > 0 && (
+                <select
+                  className={styles.select}
+                  value=""
+                  onChange={(event) => {
+                    const value = event.target.value
+                    if (value) {
+                      updateCard(boardId, cardId, {
+                        relatedCardIds: [...card.relatedCardIds, value]
+                      })
+                      event.target.value = ''
+                    }
+                  }}
+                >
+                  <option value="">{t('card.addRelation')}</option>
+                  {relationCandidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {relatedCards.length === 0 && relationCandidates.length === 0 && (
+                <p className={styles.mutedText}>{t('card.noRelated')}</p>
+              )}
             </section>
 
             <section className={styles.sideSection}>

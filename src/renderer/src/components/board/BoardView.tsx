@@ -218,9 +218,10 @@ export function BoardView() {
       if (!toColumnId || toColumnId === fromColumnId) return
       const toColumn = currentBoard.columns.find((column) => column.id === toColumnId)
       if (!toColumn) return
-      const overIndex = toColumn.cardIds.indexOf(overId)
-      if (overIndex === -1) return
-      store.moveCard(boardIdValue, activeId, toColumnId, overIndex)
+      const targetIndex =
+        toColumn.sortBy != null ? toColumn.cardIds.length : toColumn.cardIds.indexOf(overId)
+      if (targetIndex === -1) return
+      store.moveCard(boardIdValue, activeId, toColumnId, targetIndex)
       return
     }
 
@@ -229,7 +230,8 @@ export function BoardView() {
       if (toColumnId === fromColumnId) return
       const toColumn = currentBoard.columns.find((column) => column.id === toColumnId)
       if (!toColumn) return
-      store.moveCard(boardIdValue, activeId, toColumnId, toColumn.cardIds.length)
+      const targetIndex = toColumn.sortBy != null ? toColumn.cardIds.length : toColumn.cardIds.length
+      store.moveCard(boardIdValue, activeId, toColumnId, targetIndex)
     }
   }
 
@@ -272,12 +274,18 @@ export function BoardView() {
       const toColumn = currentBoard.columns.find((column) => column.id === toColumnId)
       const overIndex = toColumn ? toColumn.cardIds.indexOf(overId) : -1
       if (toColumn && overIndex !== -1) {
-        store.moveCard(boardIdValue, activeId, toColumnId, overIndex)
+        if (toColumn.sortBy != null && fromColumnId === toColumnId) {
+          // ignore manual reorder inside sorted column
+        } else {
+          const targetIndex = toColumn.sortBy != null ? toColumn.cardIds.length : overIndex
+          store.moveCard(boardIdValue, activeId, toColumnId, targetIndex)
+        }
       }
     } else {
       const toColumn = currentBoard.columns.find((column) => column.id === overId)
       if (toColumn) {
-        store.moveCard(boardIdValue, activeId, toColumn.id, toColumn.cardIds.length)
+        const targetIndex = toColumn.sortBy != null ? toColumn.cardIds.length : toColumn.cardIds.length
+        store.moveCard(boardIdValue, activeId, toColumn.id, targetIndex)
       }
     }
 

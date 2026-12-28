@@ -77,6 +77,7 @@ const ru = {
   'column.emptyFiltered': 'Нет подходящих карточек',
   'column.emptyDrop': 'Перетащите карточки сюда или добавьте новую',
   'column.addCard': 'Добавить карточку',
+  'column.sort': 'Сортировка',
 
   // Card composer
   'composer.placeholder': 'Введите название карточки…',
@@ -119,6 +120,12 @@ const ru = {
   'card.created': 'Создано: {date}',
   'card.updated': 'Обновлено: {date}',
   'card.delete': 'Удалить карточку',
+  'card.related': 'Связанные карточки',
+  'card.noRelated': 'Нет связанных карточек.',
+  'card.addRelation': 'Добавить связь',
+  'card.removeRelation': 'Убрать',
+  'card.editTab': 'Редактирование',
+  'card.previewTab': 'Предпросмотр',
 
   // Filters
   'filters.title': 'Фильтры',
@@ -353,6 +360,13 @@ const ru = {
   'due.tomorrow': 'Завтра',
   'due.yesterday': 'Вчера',
 
+  // Sort
+  'sort.manual': 'Вручную',
+  'sort.priority': 'По приоритету',
+  'sort.dueDate': 'По сроку',
+  'sort.createdAt': 'По дате создания',
+  'sort.title': 'По названию',
+
   // Default names for generated data
   'default.untitled': 'Без названия',
   'default.label': 'Метка',
@@ -584,6 +598,7 @@ const en: Record<TranslationKey, string> = {
   'column.emptyFiltered': 'No matching cards',
   'column.emptyDrop': 'Drag cards here or add a new one',
   'column.addCard': 'Add card',
+  'column.sort': 'Sort',
 
   // Card composer
   'composer.placeholder': 'Enter card title…',
@@ -626,6 +641,12 @@ const en: Record<TranslationKey, string> = {
   'card.created': 'Created: {date}',
   'card.updated': 'Updated: {date}',
   'card.delete': 'Delete card',
+  'card.related': 'Related cards',
+  'card.noRelated': 'No related cards.',
+  'card.addRelation': 'Add relation',
+  'card.removeRelation': 'Remove',
+  'card.editTab': 'Edit',
+  'card.previewTab': 'Preview',
 
   // Filters
   'filters.title': 'Filters',
@@ -859,6 +880,13 @@ const en: Record<TranslationKey, string> = {
   'due.today': 'Today',
   'due.tomorrow': 'Tomorrow',
   'due.yesterday': 'Yesterday',
+
+  // Sort
+  'sort.manual': 'Manual',
+  'sort.priority': 'By priority',
+  'sort.dueDate': 'By due date',
+  'sort.createdAt': 'By creation date',
+  'sort.title': 'By title',
 
   // Default names for generated data
   'default.untitled': 'Untitled',

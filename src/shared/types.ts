@@ -27,6 +27,8 @@ export interface Card {
   /** Hex accent color of the card, or `null` to inherit the default card style. */
   color: string | null
   checklist: ChecklistItem[]
+  /** IDs of related cards on the same board. */
+  relatedCardIds: string[]
   /** Archived cards stay on the board but are hidden from the regular view. */
   archived: boolean
   createdAt: string
@@ -41,6 +43,8 @@ export interface Column {
   wipLimit: number | null
   /** Hex accent color of the column header strip, or `null` for the default style. */
   color: string | null
+  /** Automatic card sort mode, or `null` for manual order. */
+  sortBy: SortMode | null
 }
 
 export interface Board {
@@ -101,6 +105,8 @@ export interface Settings {
   /** Show desktop notifications for cards that are due today or overdue. */
   dueNotifications: boolean
 }
+
+export type SortMode = 'manual' | 'priority' | 'dueDate' | 'createdAt' | 'title'
 
 export type DueFilter = 'any' | 'overdue' | 'today' | 'week' | 'noDate'
 export type ChecklistFilter = 'any' | 'incomplete' | 'complete'

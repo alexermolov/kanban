@@ -17,6 +17,7 @@ import type {
   PersistedState,
   Priority,
   Settings,
+  SortMode,
   ThemeMode,
   WorkspaceMode
 } from './types'
@@ -51,6 +52,11 @@ function sanitizePriority(value: unknown): Priority {
   return PRIORITY_ORDER.includes(value as Priority) ? (value as Priority) : 'none'
 }
 
+function sanitizeSortBy(value: unknown): SortMode | null {
+  if (value === 'priority' || value === 'dueDate' || value === 'createdAt' || value === 'title') return value
+  return null
+}
+
 function sanitizeChecklist(raw: unknown, seen: Set<string>): ChecklistItem[] {
   if (!Array.isArray(raw)) return []
   const items: ChecklistItem[] = []
@@ -79,6 +85,9 @@ function sanitizeCard(raw: unknown, id: string, seen: Set<string>, language: Lan
     priority: sanitizePriority(raw.priority),
     color: sanitizeOptionalColor(raw.color),
     checklist: sanitizeChecklist(raw.checklist, seen),
+    relatedCardIds: Array.isArray(raw.relatedCardIds)
+      ? raw.relatedCardIds.filter((value): value is string => typeof value === 'string')
+      : [],
     archived: raw.archived === true,
     createdAt: str(raw.createdAt) || now,
     updatedAt: str(raw.updatedAt) || now
@@ -111,7 +120,7 @@ function sanitizeBoard(raw: unknown, language: Language): Board | null {
   const labelIdSet = new Set(labels.map((label) => label.id))
 
   // Raw columns keep references to raw card keys until cards are sanitized.
-  const rawColumns: { id: string; title: string; wipLimit: number | null; color: string | null; rawCardIds: string[] }[] = []
+  const rawColumns: { id: string; title: string; wipLimit: number | null; color: string | null; sortBy: SortMode | null; rawCardIds: string[] }[] = []
   if (Array.isArray(raw.columns)) {
     for (const entry of raw.columns) {
       if (!isRecord(entry)) continue
@@ -120,6 +129,7 @@ function sanitizeBoard(raw: unknown, language: Language): Board | null {
         title: str(entry.title).trim() || translate(language, 'default.column'),
         wipLimit: sanitizeWipLimit(entry.wipLimit),
         color: sanitizeOptionalColor(entry.color),
+        sortBy: sanitizeSortBy(entry.sortBy),
         rawCardIds: Array.isArray(entry.cardIds)
           ? entry.cardIds.filter((value): value is string => typeof value === 'string')
           : []
@@ -158,7 +168,8 @@ function sanitizeBoard(raw: unknown, language: Language): Board | null {
       title: rawColumn.title,
       cardIds,
       wipLimit: rawColumn.wipLimit,
-      color: rawColumn.color
+      color: rawColumn.color,
+      sortBy: rawColumn.sortBy
     }
   })
 

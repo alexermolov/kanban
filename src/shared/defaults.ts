@@ -47,7 +47,7 @@ export function defaultColumnTitles(language: Language): string[] {
 }
 
 export function createEmptyColumn(title: string, wipLimit: number | null = null): Column {
-  return { id: newId(), title, cardIds: [], wipLimit, color: null }
+  return { id: newId(), title, cardIds: [], wipLimit, color: null, sortBy: null }
 }
 
 export function createEmptyBoard(title: string, language: Language): Board {
@@ -219,6 +219,7 @@ function buildDemoState(language: Language): PersistedState {
         text: tr(key),
         done
       })),
+      relatedCardIds: [],
       archived: false,
       createdAt,
       updatedAt: createdAt
@@ -348,10 +349,10 @@ function buildDemoState(language: Language): PersistedState {
     description: tr('demo.boardDescription'),
     labels: [design, dev, qa, docs, bug],
     columns: [
-      { id: newId(), title: tr('demo.columnBacklog'), cardIds: [c1.id, c2.id, c3.id, c4.id], wipLimit: null, color: null },
-      { id: newId(), title: tr('default.columnInProgress'), cardIds: [c5.id, c6.id], wipLimit: 3, color: null },
-      { id: newId(), title: tr('demo.columnReview'), cardIds: [c7.id], wipLimit: null, color: null },
-      { id: newId(), title: tr('default.columnDone'), cardIds: [c8.id, c9.id], wipLimit: null, color: null }
+      { id: newId(), title: tr('demo.columnBacklog'), cardIds: [c1.id, c2.id, c3.id, c4.id], wipLimit: null, color: null, sortBy: null },
+      { id: newId(), title: tr('default.columnInProgress'), cardIds: [c5.id, c6.id], wipLimit: 3, color: null, sortBy: null },
+      { id: newId(), title: tr('demo.columnReview'), cardIds: [c7.id], wipLimit: null, color: null, sortBy: null },
+      { id: newId(), title: tr('default.columnDone'), cardIds: [c8.id, c9.id], wipLimit: null, color: null, sortBy: null }
     ],
     cards,
     createdAt: nowIso,

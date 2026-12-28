@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, MoreHorizontal, Palette, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowUpDown, Check, GripVertical, MoreHorizontal, Palette, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { ACCENT_ELEMENT_COLORS } from '@shared/constants'
 import type { Board, Card, Column, Filters } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
@@ -59,6 +59,7 @@ export function BoardColumn({
 
   const renameColumn = useAppStore((state) => state.renameColumn)
   const setColumnColor = useAppStore((state) => state.setColumnColor)
+  const setColumnSortBy = useAppStore((state) => state.setColumnSortBy)
   const addCard = useAppStore((state) => state.addCard)
   const duplicateCard = useAppStore((state) => state.duplicateCard)
 
@@ -178,6 +179,32 @@ export function BoardColumn({
                   onSelect={(color) => setColumnColor(board.id, column.id, color)}
                   onClose={close}
                 />
+              )
+            },
+            {
+              key: 'sort',
+              label: t('column.sort'),
+              icon: <ArrowUpDown size={15} />,
+              render: ({ close }) => (
+                <div className={styles.sortMenu}>
+                  {(['manual', 'priority', 'dueDate', 'createdAt', 'title'] as const).map((mode) => {
+                    const selected = (column.sortBy ?? 'manual') === mode
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        className={cx(styles.sortOption, selected && styles.sortOptionActive)}
+                        onClick={() => {
+                          setColumnSortBy(board.id, column.id, mode === 'manual' ? null : mode)
+                          close()
+                        }}
+                      >
+                        {selected && <Check size={13} strokeWidth={3} />}
+                        <span>{t(`sort.${mode}`)}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               )
             },
             {

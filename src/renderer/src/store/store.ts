@@ -22,6 +22,7 @@ import type {
   MindmapSide,
   PersistedState,
   Settings,
+  SortMode,
   WorkspaceMode
 } from '@shared/types'
 import { clamp, newId } from '@shared/utils'
@@ -40,7 +41,7 @@ import {
 } from './board-utils'
 
 type CardPatch = Partial<
-  Pick<Card, 'title' | 'description' | 'labelIds' | 'dueDate' | 'priority' | 'color' | 'checklist'>
+  Pick<Card, 'title' | 'description' | 'labelIds' | 'dueDate' | 'priority' | 'color' | 'checklist' | 'relatedCardIds'>
 >
 type LabelPatch = Partial<Pick<Label, 'name' | 'color'>>
 type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'color' | 'collapsed' | 'done'>>
@@ -90,6 +91,7 @@ export interface AppStore {
   deleteColumn: (boardId: string, columnId: string) => void
   clearColumn: (boardId: string, columnId: string) => void
   setWipLimit: (boardId: string, columnId: string, limit: number | null) => void
+  setColumnSortBy: (boardId: string, columnId: string, sortBy: SortMode | null) => void
   reorderColumns: (boardId: string, activeId: string, overId: string) => void
 
   addCard: (boardId: string, columnId: string, title: string) => string | null
@@ -416,6 +418,19 @@ export const useAppStore = create<AppStore>()((set, get) => {
       })
     },
 
+    setColumnSortBy: (boardId, columnId, sortBy) => {
+      mutateBoard(boardId, (board) => {
+        const column = board.columns.find((item) => item.id === columnId)
+        if (!column || column.sortBy === sortBy) return board
+        return {
+          ...board,
+          columns: board.columns.map((item) =>
+            item.id === columnId ? { ...item, sortBy } : item
+          )
+        }
+      })
+    },
+
     reorderColumns: (boardId, activeId, overId) => {
       if (activeId === overId) return
       mutateBoard(boardId, (board) => {
@@ -442,6 +457,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
         priority: 'none',
         color: null,
         checklist: [],
+        relatedCardIds: [],
         archived: false,
         createdAt: now,
         updatedAt: now

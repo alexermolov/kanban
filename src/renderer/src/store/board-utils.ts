@@ -67,6 +67,9 @@ export function cloneBoard(source: Board, title = source.title): Board {
       labelIds: card.labelIds
         .map((labelId) => labelIdMap.get(labelId))
         .filter((value): value is string => Boolean(value)),
+      relatedCardIds: card.relatedCardIds
+        .map((relatedId) => cardIdMap.get(relatedId))
+        .filter((value): value is string => Boolean(value)),
       checklist: card.checklist.map((item) => ({ ...item, id: newId() })),
       createdAt: now,
       updatedAt: now

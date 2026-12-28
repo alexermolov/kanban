@@ -1,5 +1,5 @@
 import { dateKeyFromToday, formatDateKey } from '@shared/utils'
-import type { Board, Card, Column, Filters } from '@shared/types'
+import type { Board, Card, Column, Filters, Priority, SortMode } from '@shared/types'
 
 /** Shared immutable empty filter object, safe to use as a selector fallback. */
 export const EMPTY_FILTERS: Filters = {
@@ -87,14 +87,50 @@ export function cardMatchesFilters(card: Card, board: Board, filters: Filters): 
   return true
 }
 
+const PRIORITY_WEIGHT: Record<Priority, number> = {
+  none: 0,
+  low: 1,
+  medium: 2,
+  high: 3,
+  urgent: 4
+}
+
+function sortCards(cards: Card[], sortBy: SortMode | null): Card[] {
+  if (!sortBy || sortBy === 'manual') return cards
+  const sorted = [...cards]
+  switch (sortBy) {
+    case 'priority':
+      sorted.sort((a, b) => PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority])
+      break
+    case 'dueDate':
+      sorted.sort((a, b) => {
+        if (a.dueDate === b.dueDate) return 0
+        if (!a.dueDate) return 1
+        if (!b.dueDate) return -1
+        return a.dueDate.localeCompare(b.dueDate)
+      })
+      break
+    case 'createdAt':
+      sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      break
+    case 'title':
+      sorted.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }))
+      break
+  }
+  return sorted
+}
+
 export function visibleCardsForColumn(board: Board, column: Column, filters: Filters): Card[] {
   const cards: Card[] = []
   for (const cardId of column.cardIds) {
     const card = board.cards[cardId]
     if (card && !card.archived) cards.push(card)
   }
-  if (!hasActiveFilters(filters)) return cards
-  return cards.filter((card) => cardMatchesFilters(card, board, filters))
+  let result = cards
+  if (hasActiveFilters(filters)) {
+    result = cards.filter((card) => cardMatchesFilters(card, board, filters))
+  }
+  return sortCards(result, column.sortBy)
 }
 
 export function countVisibleCards(board: Board, filters: Filters): number {

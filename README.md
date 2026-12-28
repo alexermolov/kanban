@@ -1,97 +1,96 @@
 # Kanban Desktop
 
-[English](README.en.md) | **Русский**
+**English** | [Русский](README.ru.md)
 
-Десктопное приложение для управления задачами на канбан-доске и работы с интеллект-картами.
-Работает локально, данные хранятся на компьютере пользователя.
+A desktop application for managing tasks on a Kanban board and working with mind maps.
+Runs locally; data is stored on the user's computer.
 
-В приложении два режима, переключение — в шапке окна:
+The app has two modes, toggled in the window header:
 
-- **Канбан** — доски, колонки и карточки для планирования задач.
-- **Карты мыслей** — редактор интеллект-карт для визуализации идей и структур.
+- **Kanban** — boards, columns and cards for planning tasks.
+- **Mind maps** — a mind map editor for visualizing ideas and structures.
 
-## Возможности
+## Features
 
-- **Доски.** Несколько досок, переключение и счётчик карточек в боковой панели, создание,
-  переименование, дублирование и удаление досок.
-- **Колонки.** Добавление, переименование прямо в заголовке, перетаскивание для изменения
-  порядка, лимит WIP с подсветкой его превышения, очистка и удаление колонки.
-- **Карточки.** Создание прямо в колонке, перетаскивание внутри и между колонками, описание,
-  чек-лист с прогрессом, метки, приоритет, срок выполнения, дублирование, архивирование и удаление.
-- **Архив.** Архивные карточки скрыты с доски, их можно посмотреть в окне «Архив», восстановить
-  на доску или удалить навсегда.
-- **Поиск и фильтры.** Поиск по названию, описанию и меткам, фильтрация по меткам, приоритету,
-  сроку выполнения (просрочено, сегодня, на неделе, без срока) и состоянию чек-листа, сброс
-  фильтров одним действием.
-- **Глобальный поиск.** Командная палитра (`Ctrl+K`) ищет по доскам, карточкам, картам мыслей
-  и узлам карт, открывает карточку на нужной доске или переходит к карте.
-- **Метки.** Настраиваемые названия и цвета, управление в отдельном окне.
-- **Отмена действий.** История до 100 шагов (Ctrl+Z / Ctrl+Shift+Z); перетаскивание и
-  редактирование карточки объединены в один шаг.
-- **Оформление.** Светлая, тёмная и системная темы, акцентный цвет, фон доски, компактная и
-  комфортная плотность карточек.
-- **Языки.** Русский и английский интерфейс; язык переключается в настройках. Названия новых
-  досок, колонок, карточек, меток и карт наследуют выбранный язык.
-- **Карты мыслей.** Несколько карт, древовидные ветви, добавление дочерних и соседних узлов,
-  переименование текста, сворачивание ветвей, перенос узлов перетаскиванием, перенос ветви на
-  другую сторону, цвета ветвей, раскладка «с двух сторон» или «вправо», панорама и масштаб,
-  экспорт в PNG и SVG.
-- **Напоминания.** Системные уведомления о карточках со сроком «сегодня» или «просрочено»
-  (отключаются в настройках).
-- **Данные.** Автосохранение, экспорт выбранных досок и карт мыслей в JSON, импорт с валидацией
-  и возможностью отмены, синхронизация через GitHub Gist или GitLab Snippet.
+- **Boards.** Multiple boards, switching and a card counter in the sidebar, creating,
+  renaming, duplicating and deleting boards.
+- **Columns.** Adding, renaming right in the header, drag-and-drop reordering, a WIP limit
+  with highlighting when exceeded, clearing and deleting a column.
+- **Cards.** Creating right in a column, drag-and-drop within and between columns, description,
+  checklist with progress, labels, priority, due date, duplicating, archiving and deleting.
+- **Archive.** Archived cards are hidden from the board; you can view them in the "Archive"
+  window, restore them to the board or delete them permanently.
+- **Search and filters.** Search by title, description and labels, filtering by labels, priority,
+  due date (overdue, today, this week, no due date) and checklist state, resetting filters
+  in one action.
+- **Global search.** The command palette (`Ctrl+K`) searches boards, cards, mind maps and map
+  nodes, opens a card on the right board or jumps to a map.
+- **Labels.** Configurable names and colors, managed in a separate window.
+- **Undo.** History of up to 100 steps (Ctrl+Z / Ctrl+Shift+Z); dragging and card editing are
+  merged into a single step.
+- **Appearance.** Light, dark and system themes, accent color, board background, compact and
+  comfortable card density.
+- **Languages.** Russian and English interface; the language is switched in settings. Names of
+  new boards, columns, cards, labels and maps inherit the selected language.
+- **Mind maps.** Multiple maps, tree branches, adding child and sibling nodes, renaming text,
+  collapsing branches, moving nodes by drag-and-drop, moving a branch to the other side, branch
+  colors, "two-sided" or "to the right" layout, pan and zoom, export to PNG and SVG.
+- **Reminders.** System notifications for cards due "today" or "overdue" (can be disabled in
+  settings).
+- **Data.** Autosave, export of selected boards and mind maps to JSON, import with validation
+  and undo support, synchronization via GitHub Gist or GitLab Snippet.
 
-## Технологии
+## Tech stack
 
-| Слой | Технологии |
+| Layer | Technologies |
 | --- | --- |
-| Оболочка | Electron 45, electron-vite 6, electron-builder |
-| Интерфейс | React 19, TypeScript, CSS Modules, lucide-react |
-| Состояние | Zustand |
+| Shell | Electron 45, electron-vite 6, electron-builder |
+| UI | React 19, TypeScript, CSS Modules, lucide-react |
+| State | Zustand |
 | Drag & Drop | @dnd-kit/core, @dnd-kit/sortable |
 
-## Команды
+## Commands
 
 ```bash
-npm install          # установка зависимостей
-npm run dev          # запуск в режиме разработки с HMR
-npm run typecheck    # проверка типов (main + renderer)
-npm run build        # проверка типов и production-сборка в out/
-npm run start        # запуск собранного приложения
-npm run package      # сборка приложения в распакованную папку dist/
-npm run dist         # сборка установщика в dist/
+npm install          # install dependencies
+npm run dev          # run in development mode with HMR
+npm run typecheck    # type check (main + renderer)
+npm run build        # type check and production build to out/
+npm run start        # run the built app
+npm run package      # build the app into an unpacked folder dist/
+npm run dist         # build the installer in dist/
 ```
 
-## Архитектура
+## Architecture
 
-Проект разделён на три процесса Electron и общий слой типов.
+The project is split into three Electron processes and a shared layer of types.
 
 ```
 src/
-├─ shared/              # общий код для main и renderer
-│  ├─ types.ts          # модели данных: Board, Column, Card, Label, Settings…
-│  ├─ constants.ts      # приоритеты, палитры, фоны, лимиты
-│  ├─ defaults.ts       # настройки по умолчанию и демо-доска
-│  ├─ i18n.ts           # словари ru/en, склонения и подписи
-│  ├─ validation.ts     # проверка и нормализация недоверенных данных
-│  ├─ export-format.ts  # экспортный формат и выбор досок/карт
-│  ├─ mindmap-tree.ts   # операции над деревом интеллект-карты
-│  ├─ ipc.ts            # имена IPC-каналов и контракт window.api
-│  └─ utils.ts          # id, даты, утилиты
-├─ main/                # главный процесс
-│  ├─ index.ts          # жизненный цикл приложения
-│  ├─ window.ts         # создание и защита окна
-│  ├─ ipc.ts            # обработчики IPC: состояние, экспорт, импорт, chrome, синхронизация
-│  ├─ sync-service.ts   # синхронизация с GitHub Gist и GitLab Snippet (токен, push/pull)
-│  └─ state-repository.ts # атомарная запись kanban-data.json в userData
+├─ shared/              # code shared by main and renderer
+│  ├─ types.ts          # data models: Board, Column, Card, Label, Settings…
+│  ├─ constants.ts      # priorities, palettes, backgrounds, limits
+│  ├─ defaults.ts       # default settings and demo board
+│  ├─ i18n.ts           # ru/en dictionaries, declensions and labels
+│  ├─ validation.ts     # validation and normalization of untrusted data
+│  ├─ export-format.ts  # export format and selection of boards/maps
+│  ├─ mindmap-tree.ts   # mind map tree operations
+│  ├─ ipc.ts            # IPC channel names and the window.api contract
+│  └─ utils.ts          # id, dates, utilities
+├─ main/                # main process
+│  ├─ index.ts          # app lifecycle
+│  ├─ window.ts         # window creation and security
+│  ├─ ipc.ts            # IPC handlers: state, export, import, chrome, sync
+│  ├─ sync-service.ts   # GitHub Gist and GitLab Snippet sync (token, push/pull)
+│  └─ state-repository.ts # atomic write of kanban-data.json in userData
 ├─ preload/
-│  └─ index.ts          # безопасный мост contextBridge → window.api
+│  └─ index.ts          # secure contextBridge bridge → window.api
 └─ renderer/src/
-   ├─ i18n.ts           # хук useI18n: переводы, привязанные к языку из настроек
-   ├─ store/            # Zustand: store, селекторы, персистентность
-   ├─ hooks/            # тема, системная тема, горячие клавиши, напоминания, вьюпорт карты
-   ├─ lib/              # форматирование дат, cx, раскладка карты, замер текста, экспорт карты
-   ├─ styles/           # дизайн-токены светлой/тёмной темы, глобальные стили
+   ├─ i18n.ts           # useI18n hook: translations tied to the language from settings
+   ├─ store/            # Zustand: store, selectors, persistence
+   ├─ hooks/            # theme, system theme, hotkeys, reminders, map viewport
+   ├─ lib/              # date formatting, cx, map layout, text measurement, map export
+   ├─ styles/           # design tokens for light/dark themes, global styles
    └─ components/
       ├─ ui/            # Button, IconButton, Modal, Menu, Toggle, ConfirmDialog
       ├─ layout/        # Titlebar, Sidebar
@@ -101,97 +100,96 @@ src/
       └─ settings/      # SettingsModal
 ```
 
-Ключевые решения:
+Key decisions:
 
-- **Однонаправленный поток данных.** Всё состояние досок и карт мыслей живёт в Zustand,
-  компоненты подписываются на нужные срезы через селекторы. Изменения выполняются действиями
-  стора.
-- **Два режима.** Активный режим (`kanban` / `mindmap`) хранится в состоянии, но не входит в
-  историю отмены. Боковая панель показывает список соответствующего режима.
-- **Раскладка карты.** Позиции узлов и кривые-связи вычисляются чистой функцией
-  `compileMindmapLayout` по замерам текста; DOM-узлы и SVG-связи — только рендер результата.
-  Панорама и масштаб живут в отдельном хуке `useMindmapViewport`.
-- **История и транзакции.** Обычные действия сразу создают шаг отмены; перетаскивание,
-  открытые модальные окна и редактирование узла применяются в `beginTransaction` /
-  `commitTransaction`, поэтому серия изменений откатывается одним Ctrl+Z.
-  `cancelTransaction` возвращает состояние при отмене перетаскивания или редактирования.
-- **Персистентность.** Подписка на стор с дебаунсом сохраняет состояние через IPC; главный
-  процесс пишет файл атомарно (временный файл + rename) и хранит резервную копию
-  повреждённого файла.
-- **Безопасность.** Включены `contextIsolation`, `sandbox`, запрет навигации и новых окон,
-  строгий CSP в production-сборке; рендерер общается с системой только через `window.api`.
-- **Валидация данных.** Сохранённое состояние, импорт и IPC-данные проходят через
-  `sanitizePersistedState`, который чинит ссылки между колонками и карточками, восстанавливает
-  дерево карты мыслей (циклы, разорванные и недостижимые узлы), отбрасывает некорректные
-  значения и гарантирует целостность модели.
+- **Unidirectional data flow.** All board and mind map state lives in Zustand;
+  components subscribe to the slices they need via selectors. Changes are applied by
+  store actions.
+- **Two modes.** The active mode (`kanban` / `mindmap`) is stored in state but is not part of
+  undo history. The sidebar shows the list for the corresponding mode.
+- **Map layout.** Node positions and connector curves are computed by the pure function
+  `compileMindmapLayout` from text measurements; DOM nodes and SVG connectors only render
+  the result. Pan and zoom live in a separate `useMindmapViewport` hook.
+- **History and transactions.** Regular actions immediately create an undo step; dragging,
+  open modals and node editing are applied inside `beginTransaction` /
+  `commitTransaction`, so a series of changes is rolled back by a single Ctrl+Z.
+  `cancelTransaction` restores the state when dragging or editing is cancelled.
+- **Persistence.** A debounced store subscription saves state via IPC; the main process writes
+  the file atomically (temp file + rename) and keeps a backup copy of a corrupted file.
+- **Security.** `contextIsolation`, `sandbox`, navigation and new-window blocking, and a strict
+  CSP in production builds are enabled; the renderer talks to the system only via `window.api`.
+- **Data validation.** Saved state, imports and IPC data go through
+  `sanitizePersistedState`, which fixes links between columns and cards, restores the mind map
+  tree (cycles, broken and unreachable nodes), discards invalid values and guarantees
+  model integrity.
 
-## Горячие клавиши
+## Hotkeys
 
-| Комбинация | Действие |
+| Combination | Action |
 | --- | --- |
-| `Ctrl+Z` | Отменить действие |
-| `Ctrl+Shift+Z` / `Ctrl+Y` | Повторить действие |
-| `Ctrl+F` | Перейти к поиску по доске |
-| `Ctrl+K` | Открыть командную палитру (глобальный поиск) |
-| `Esc` | Закрыть диалог, меню или отменить перетаскивание |
-| `Enter` | Добавить карточку или пункт чек-листа |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Shift+Z` / `Ctrl+Y` | Redo |
+| `Ctrl+F` | Jump to board search |
+| `Ctrl+K` | Open the command palette (global search) |
+| `Esc` | Close a dialog or menu, or cancel dragging |
+| `Enter` | Add a card or checklist item |
 
-### Режим «Карты мыслей»
+### Mind map mode
 
-| Комбинация | Действие |
+| Combination | Action |
 | --- | --- |
-| `Tab` | Добавить дочерний узел |
-| `Enter` | Добавить соседний узел |
-| `F2` | Редактировать выбранный узел |
-| `Space` | Свернуть или развернуть ветвь |
-| `Delete` / `Backspace` | Удалить выбранную ветвь |
-| `←` `→` `↑` `↓` | Перемещаться по узлам |
-| Двойной клик по узлу | Редактировать текст |
-| Колесо мыши / перетаскивание фона | Масштаб / панорама |
-| Перетаскивание узла | Перенести узел или изменить порядок |
+| `Tab` | Add a child node |
+| `Enter` | Add a sibling node |
+| `F2` | Edit the selected node |
+| `Space` | Collapse or expand a branch |
+| `Delete` / `Backspace` | Delete the selected branch |
+| `←` `→` `↑` `↓` | Navigate between nodes |
+| Double-click a node | Edit its text |
+| Mouse wheel / drag background | Zoom / pan |
+| Drag a node | Move a node or reorder |
 
-## Хранение данных
+## Data storage
 
-Состояние сохраняется в `kanban-data.json` в папке профиля приложения (`app.getPath('userData')`).
-Путь закреплён в `src/main/index.ts` и одинаков на всех версиях:
+State is saved to `kanban-data.json` in the app profile folder (`app.getPath('userData')`).
+The path is pinned in `src/main/index.ts` and is the same across all versions:
 
 - Windows: `%APPDATA%\kanban-desktop`
 - macOS: `~/Library/Application Support/kanban-desktop`
 - Linux: `~/.config/kanban-desktop`
 
-Файл лежит вне папки установки; NSIS-установщик не удаляет его при удалении
-(`deleteAppDataOnUninstall: false`), поэтому переустановка и обновление версии сохраняют
-доски, карточки, карты мыслей и настройки. При закрытии окна и выходе из приложения рендерер
-успевает сбросить отложенное сохранение, а главный процесс дожидается записи файла.
+The file lives outside the installation folder; the NSIS installer does not delete it on
+uninstall (`deleteAppDataOnUninstall: false`), so reinstalling or upgrading preserves boards,
+cards, mind maps and settings. When the window closes and the app exits, the renderer flushes
+pending saves and the main process waits for the file write to finish.
 
-Экспортированный JSON содержит обёртку
-`{ app, version, exportedAt, state }`; в `state` попадают только выбранные в диалоге экспорта
-доски и карты мыслей. Импорт принимает эту обёртку, «сырое» состояние, а также отдельную доску
-или карту мыслей.
+Exported JSON contains the wrapper `{ app, version, exportedAt, state }`; `state` includes only
+the boards and mind maps selected in the export dialog. Import accepts this wrapper, a "raw"
+state, as well as a single board or mind map.
 
-### Синхронизация
+### Synchronization
 
-В настройках можно выбрать сервис синхронизации — GitHub Gist или GitLab Snippet — и указать
-личный токен доступа: для GitHub с правом `gist`, для GitLab с правом `api`. Для GitLab можно
-задать адрес собственного сервера (по умолчанию `https://gitlab.com`). Поле с ID хранилища можно
-оставить пустым — тогда при первой отправке будет создан новый приватный gist или snippet.
-Кнопки «Отправить в облако» и «Загрузить из облака» публикуют и загружают тот же формат, что и
-экспорт. Сохранённые токен и ID хранилища можно очистить кнопками рядом с полями. Автосинхронизация
-периодически (интервал от 1 до 1440 минут) отправляет текущие данные в выбранный сервис; загрузка
-из облака остаётся ручной. Настройки каждого сервиса хранятся отдельно, токен не передаётся в
-рендерер и хранится в `sync-config.json` в папке профиля приложения; по возможности он шифруется
-через `safeStorage` операционной системы.
+In settings you can choose a sync service — GitHub Gist or GitLab Snippet — and provide a
+personal access token: for GitHub with the `gist` scope, for GitLab with the `api` scope. For
+GitLab you can also set a custom server address (default `https://gitlab.com`). The storage ID
+field can be left empty — then a new private gist or snippet is created on the first push.
+The "Push to cloud" and "Pull from cloud" buttons publish and load the same format as export.
+The saved token and storage ID can be cleared with the buttons next to the fields. Autosync
+periodically (interval from 1 to 1440 minutes) pushes the current data to the selected service;
+pulling from the cloud remains manual. Settings for each service are stored separately; the
+token is never passed to the renderer and is kept in `sync-config.json` in the app profile
+folder; where possible it is encrypted via the OS `safeStorage`.
 
-## Релиз
+## Release
 
-Релиз запускается пушем тега вида `v1.2.3`:
+A release is triggered by pushing a tag like `v1.2.3`:
 
 ```bash
 git tag v1.2.3
 git push origin v1.2.3
 ```
 
-Workflow `.github/workflows/release.yml` собирает установщик Windows (NSIS), образ macOS
-(DMG, universal) и Linux (AppImage), подставляет версию из тега и публикует файлы в GitHub
-Release. Запуск вручную через `workflow_dispatch` собирает артефакты без создания релиза.
-Сборки не подписаны: для подписи macOS/Windows добавьте соответствующие секреты репозитория.
+The `.github/workflows/release.yml` workflow builds the Windows installer (NSIS), the macOS
+image (DMG, universal) and Linux (AppImage), substitutes the version from the tag and publishes
+the files to a GitHub Release. Running manually via `workflow_dispatch` builds artifacts without
+creating a release. Builds are unsigned: to sign macOS/Windows builds, add the corresponding
+repository secrets.

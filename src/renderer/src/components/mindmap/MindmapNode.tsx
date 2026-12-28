@@ -5,7 +5,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent
 } from 'react'
-import { Check, Minus } from 'lucide-react'
+import { Check, ExternalLink, Minus } from 'lucide-react'
 import type { MindmapNode as MindmapNodeModel } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
@@ -176,6 +176,22 @@ export function MindmapNode({
           }}
         >
           <Check size={13} strokeWidth={3} />
+        </button>
+      )}
+
+      {!isEditing && node.url && (
+        <button
+          type="button"
+          className={styles.linkButton}
+          aria-label={t('mindmap.openLink')}
+          title={node.url}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            window.open(node.url ?? '', '_blank', 'noopener,noreferrer')
+          }}
+        >
+          <ExternalLink size={13} />
         </button>
       )}
     </div>

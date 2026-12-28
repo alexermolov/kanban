@@ -30,6 +30,8 @@ export interface MindmapViewportApi {
   zoomAt: (clientX: number, clientY: number, factor: number) => void
   zoomBy: (factor: number) => void
   zoomTo: (scale: number) => void
+  /** Pans the viewport so the given world point is centered. */
+  panTo: (worldX: number, worldY: number) => void
 }
 
 /** Pan and zoom state for the mindmap canvas. */
@@ -121,5 +123,16 @@ export function useMindmapViewport(): MindmapViewportApi {
     })
   }, [])
 
-  return { containerRef, viewport, containerSize, setViewport, fit, zoomAt, zoomBy, zoomTo }
+  const panTo = useCallback((worldX: number, worldY: number) => {
+    const element = containerRef.current
+    if (!element) return
+    const rect = element.getBoundingClientRect()
+    setViewport((current) => ({
+      ...current,
+      x: rect.width / 2 - worldX * current.scale,
+      y: rect.height / 2 - worldY * current.scale
+    }))
+  }, [])
+
+  return { containerRef, viewport, containerSize, setViewport, fit, zoomAt, zoomBy, zoomTo, panTo }
 }

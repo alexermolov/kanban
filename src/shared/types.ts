@@ -71,6 +71,8 @@ export interface MindmapNode {
   collapsed: boolean
   /** Marks the branch as done: the node is struck through and dimmed. */
   done: boolean
+  /** Optional URL attached to the node (external link or resource). */
+  url: string | null
   /** Ordered child node ids. */
   children: string[]
   createdAt: string

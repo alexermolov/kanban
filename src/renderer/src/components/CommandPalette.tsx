@@ -145,6 +145,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const setActiveBoard = useAppStore((state) => state.setActiveBoard)
   const setActiveMindmap = useAppStore((state) => state.setActiveMindmap)
   const requestRevealCard = useAppStore((state) => state.requestRevealCard)
+  const requestFocusNode = useAppStore((state) => state.requestFocusNode)
 
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -179,9 +180,10 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     } else if (item.kind === 'mindmap') {
       setMode('mindmap')
       setActiveMindmap(item.id)
-    } else {
+    } else if (item.kind === 'node') {
       setMode('mindmap')
       setActiveMindmap(item.mindmapId)
+      requestFocusNode(item.mindmapId, item.id)
     }
     onClose()
   }

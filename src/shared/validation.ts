@@ -216,6 +216,13 @@ function sanitizeNodeColor(value: unknown): string | null {
   return typeof value === 'string' && HEX_COLOR.test(value) ? value.toLowerCase() : null
 }
 
+function sanitizeNodeUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null
+}
+
 /** Optional hex color for cards and columns; invalid or missing values become `null`. */
 function sanitizeOptionalColor(value: unknown): string | null {
   return sanitizeNodeColor(value)
@@ -238,6 +245,7 @@ function sanitizeMindmap(raw: unknown, language: Language): Mindmap | null {
     side: MindmapSide
     collapsed: boolean
     done: boolean
+    url: string | null
     childKeys: string[]
   }
 
@@ -254,6 +262,7 @@ function sanitizeMindmap(raw: unknown, language: Language): Mindmap | null {
         side: sanitizeMindmapSide(value.side),
         collapsed: value.collapsed === true,
         done: value.done === true,
+        url: sanitizeNodeUrl(value.url),
         childKeys: Array.isArray(value.children)
           ? value.children.filter((entry): entry is string => typeof entry === 'string')
           : []
@@ -295,6 +304,7 @@ function sanitizeMindmap(raw: unknown, language: Language): Mindmap | null {
       side: rawNode.side,
       collapsed: rawNode.collapsed,
       done: rawNode.done,
+      url: rawNode.url,
       children,
       createdAt: now,
       updatedAt: now

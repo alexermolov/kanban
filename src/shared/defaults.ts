@@ -73,6 +73,7 @@ export function createMindmapNode(text: string, side: MindmapSide = 'right'): Mi
     side,
     collapsed: false,
     done: false,
+    url: null,
     children: [],
     createdAt: now,
     updatedAt: now

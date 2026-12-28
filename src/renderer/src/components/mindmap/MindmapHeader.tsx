@@ -9,6 +9,7 @@ import {
   Copy,
   GitBranchPlus,
   Image,
+  Link,
   MoreHorizontal,
   Palette,
   Pencil,
@@ -38,6 +39,7 @@ interface MindmapHeaderProps {
   onToggleCollapseSelected: () => void
   onSetColor: (color: string | null) => void
   onFlipSide: () => void
+  onEditUrl: () => void
   onRequestDuplicate: () => void
   onRequestDelete: () => void
   onExport: (format: 'svg' | 'png') => void
@@ -56,6 +58,7 @@ export function MindmapHeader({
   onToggleCollapseSelected,
   onSetColor,
   onFlipSide,
+  onEditUrl,
   onRequestDuplicate,
   onRequestDelete,
   onExport
@@ -210,6 +213,13 @@ export function MindmapHeader({
           onClick={onDeleteSelected}
         >
           <Trash2 size={16} />
+        </IconButton>
+        <IconButton
+          label={selectedNode?.url ? t('mindmap.editLink') : t('mindmap.setLink')}
+          disabled={!selectedNode}
+          onClick={onEditUrl}
+        >
+          <Link size={16} />
         </IconButton>
 
         {editable && selectedNode && (

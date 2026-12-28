@@ -217,6 +217,11 @@ const ru = {
   'mindmap.collapseBranch': 'Свернуть ветвь',
   'mindmap.expand': 'Развернуть',
   'mindmap.collapse': 'Свернуть',
+  'mindmap.setLink': 'Добавить ссылку',
+  'mindmap.editLink': 'Изменить ссылку',
+  'mindmap.openLink': 'Открыть ссылку',
+  'mindmap.linkPlaceholder': 'https://...',
+  'mindmap.linkLabel': 'URL ссылки',
 
   // Settings
   'settings.title': 'Настройки',
@@ -739,6 +744,11 @@ const en: Record<TranslationKey, string> = {
   'mindmap.collapseBranch': 'Collapse branch',
   'mindmap.expand': 'Expand',
   'mindmap.collapse': 'Collapse',
+  'mindmap.setLink': 'Add link',
+  'mindmap.editLink': 'Edit link',
+  'mindmap.openLink': 'Open link',
+  'mindmap.linkPlaceholder': 'https://...',
+  'mindmap.linkLabel': 'Link URL',
 
   // Settings
   'settings.title': 'Settings',

@@ -44,7 +44,7 @@ type CardPatch = Partial<
   Pick<Card, 'title' | 'description' | 'labelIds' | 'dueDate' | 'priority' | 'color' | 'checklist' | 'relatedCardIds'>
 >
 type LabelPatch = Partial<Pick<Label, 'name' | 'color'>>
-type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'color' | 'collapsed' | 'done'>>
+type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'color' | 'collapsed' | 'done' | 'url'>>
 
 interface AddMindmapNodeOptions {
   /** Insert the new node right after this sibling when it belongs to the parent. */
@@ -70,6 +70,8 @@ export interface AppStore {
   filtersByBoard: Record<string, Filters>
   /** Transient: asks the board view to open a card after navigation. */
   pendingRevealCard: { boardId: string; cardId: string } | null
+  /** Transient: asks the mindmap view to focus and center a node after navigation. */
+  pendingFocusNode: { mindmapId: string; nodeId: string } | null
   historyPast: Snapshot[]
   historyFuture: Snapshot[]
   /** Number of active history transactions (drag, open modal, …). */
@@ -104,6 +106,8 @@ export interface AppStore {
   restoreCard: (boardId: string, cardId: string) => void
   requestRevealCard: (boardId: string, cardId: string) => void
   clearPendingRevealCard: () => void
+  requestFocusNode: (mindmapId: string, nodeId: string) => void
+  clearPendingFocusNode: () => void
 
   addLabel: (boardId: string, name: string, color: string) => string | null
   updateLabel: (boardId: string, labelId: string, patch: LabelPatch) => void
@@ -222,6 +226,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
     settings: DEFAULT_SETTINGS,
     filtersByBoard: {},
     pendingRevealCard: null,
+    pendingFocusNode: null,
     historyPast: [],
     historyFuture: [],
     txDepth: 0,
@@ -580,6 +585,14 @@ export const useAppStore = create<AppStore>()((set, get) => {
 
     clearPendingRevealCard: () => {
       if (get().pendingRevealCard !== null) set({ pendingRevealCard: null })
+    },
+
+    requestFocusNode: (mindmapId, nodeId) => {
+      set({ pendingFocusNode: { mindmapId, nodeId } })
+    },
+
+    clearPendingFocusNode: () => {
+      if (get().pendingFocusNode !== null) set({ pendingFocusNode: null })
     },
 
     addLabel: (boardId, name, color) => {

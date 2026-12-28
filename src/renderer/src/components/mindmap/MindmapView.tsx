@@ -15,6 +15,7 @@ import { buildMindmapSvg, svgToPngDataUrl } from '@renderer/lib/mindmap-export'
 import { useAppStore } from '@renderer/store/store'
 import { Button } from '@renderer/components/ui/Button'
 import { ConfirmDialog } from '@renderer/components/ui/ConfirmDialog'
+import { Modal } from '@renderer/components/ui/Modal'
 import { MindmapCanvas, type MindmapDropPlacement } from './MindmapCanvas'
 import { MindmapHeader } from './MindmapHeader'
 import styles from './MindmapView.module.css'
@@ -42,12 +43,16 @@ export function MindmapView() {
   const background = useAppStore((state) => state.settings.background)
   const confirmDelete = useAppStore((state) => state.settings.confirmDelete)
   const createMindmap = useAppStore((state) => state.createMindmap)
+  const pendingFocusNode = useAppStore((state) => state.pendingFocusNode)
 
   const resolvedTheme = useResolvedTheme()
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null)
+  const [focusNodeId, setFocusNodeId] = useState<string | null>(null)
+  const [focusNonce, setFocusNonce] = useState(0)
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
+  const [linkPrompt, setLinkPrompt] = useState<{ nodeId: string; value: string } | null>(null)
   const editSessionRef = useRef<EditSession | null>(null)
   const addSiblingRef = useRef<(() => void) | null>(null)
 
@@ -63,7 +68,46 @@ export function MindmapView() {
     setEditingNodeId(null)
     setConfirm(null)
     setSelectedNodeId(rootId)
+    setFocusNodeId(null)
   }, [mindmapId, rootId])
+
+  // Focus a node requested by search/navigation: reveal it (expanding collapsed
+  // ancestors) and ask the canvas to center the viewport on it.
+  useEffect(() => {
+    if (!mindmapId || !pendingFocusNode) return
+    if (pendingFocusNode.mindmapId !== mindmapId) return
+    const store = useAppStore.getState()
+    const map = store.mindmaps.find((item) => item.id === mindmapId)
+    if (!map || !map.nodes[pendingFocusNode.nodeId]) {
+      store.clearPendingFocusNode()
+      return
+    }
+    const ancestors: string[] = []
+    let currentId = pendingFocusNode.nodeId
+    while (currentId !== map.rootId) {
+      const parentId = findParentId(map.nodes, currentId)
+      if (!parentId) break
+      ancestors.push(parentId)
+      currentId = parentId
+    }
+    const collapsed = ancestors.filter((id) => map.nodes[id]?.collapsed)
+    if (collapsed.length > 0) {
+      store.beginTransaction()
+      for (const id of collapsed) {
+        store.updateMindmapNode(map.id, id, { collapsed: false })
+      }
+      store.commitTransaction()
+    }
+    if (editSessionRef.current) {
+      editSessionRef.current = null
+      store.cancelTransaction()
+      setEditingNodeId(null)
+    }
+    setSelectedNodeId(pendingFocusNode.nodeId)
+    setFocusNodeId(pendingFocusNode.nodeId)
+    setFocusNonce((value) => value + 1)
+    store.clearPendingFocusNode()
+  }, [mindmapId, pendingFocusNode])
 
   // Keep the selection valid when undo/redo removes the selected node.
   useEffect(() => {
@@ -217,6 +261,26 @@ export function MindmapView() {
   const handleTextChange = (nodeId: string, text: string) => {
     if (!mindmap) return
     useAppStore.getState().updateMindmapNode(mindmap.id, nodeId, { text })
+  }
+
+  const openLinkPrompt = () => {
+    if (!selectedNode) return
+    setLinkPrompt({ nodeId: selectedNode.id, value: selectedNode.url ?? '' })
+  }
+
+  const closeLinkPrompt = () => setLinkPrompt(null)
+
+  const commitLinkPrompt = () => {
+    const map = mindmap
+    const prompt = linkPrompt
+    if (!map || !prompt) return
+    const trimmed = prompt.value.trim()
+    const normalized =
+      trimmed && !/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? `https://${trimmed}` : trimmed
+    useAppStore.getState().updateMindmapNode(map.id, prompt.nodeId, {
+      url: normalized || null
+    })
+    setLinkPrompt(null)
   }
 
   // --- Structure actions ----------------------------------------------------
@@ -578,6 +642,7 @@ export function MindmapView() {
         }}
         onSetColor={handleSetColor}
         onFlipSide={handleFlipSide}
+        onEditUrl={openLinkPrompt}
         onRequestDuplicate={requestDuplicateMindmap}
         onRequestDelete={requestDeleteMindmap}
         onExport={(format) => void exportMindmap(format)}
@@ -588,6 +653,9 @@ export function MindmapView() {
           mindmap={mindmap}
           selectedNodeId={selectedNodeId}
           editingNodeId={editingNodeId}
+          focusNodeId={focusNodeId}
+          focusNonce={focusNonce}
+          onFocusNodeComplete={() => setFocusNodeId(null)}
           onSelectNode={handleSelectNode}
           onStartEdit={startEditing}
           onTextChange={handleTextChange}
@@ -606,6 +674,43 @@ export function MindmapView() {
         onConfirm={() => confirm?.onConfirm()}
         onCancel={() => setConfirm(null)}
       />
+
+      <Modal
+        open={linkPrompt !== null}
+        onClose={closeLinkPrompt}
+        size="sm"
+        title={t('mindmap.editLink')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={closeLinkPrompt}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="primary" onClick={commitLinkPrompt}>
+              {t('common.save')}
+            </Button>
+          </>
+        }
+      >
+        <input
+          className={styles.linkInput}
+          value={linkPrompt?.value ?? ''}
+          data-autofocus
+          onChange={(event) =>
+            setLinkPrompt((current) =>
+              current ? { ...current, value: event.target.value } : current
+            )
+          }
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              commitLinkPrompt()
+            }
+          }}
+          placeholder={t('mindmap.linkPlaceholder')}
+          aria-label={t('mindmap.linkLabel')}
+          spellCheck={false}
+        />
+      </Modal>
     </div>
   )
 }

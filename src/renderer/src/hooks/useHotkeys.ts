@@ -33,12 +33,16 @@ export function useAppHotkeys(): void {
       }
 
       if (modifier && key === 'f') {
+        const store = useAppStore.getState()
         const search = document.getElementById('board-search')
-        if (search instanceof HTMLInputElement) {
+        if (store.mode === 'mindmap' || !(search instanceof HTMLInputElement)) {
           event.preventDefault()
-          search.focus()
-          search.select()
+          window.dispatchEvent(new CustomEvent(OPEN_PALETTE_EVENT))
+          return
         }
+        event.preventDefault()
+        search.focus()
+        search.select()
         return
       }
 

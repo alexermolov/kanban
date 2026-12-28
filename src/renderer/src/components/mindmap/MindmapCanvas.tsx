@@ -34,6 +34,9 @@ interface MindmapCanvasProps {
   mindmap: Mindmap
   selectedNodeId: string | null
   editingNodeId: string | null
+  focusNodeId?: string | null
+  focusNonce?: number
+  onFocusNodeComplete?: () => void
   onSelectNode: (nodeId: string | null) => void
   onStartEdit: (nodeId: string) => void
   onTextChange: (nodeId: string, text: string) => void
@@ -167,6 +170,9 @@ export function MindmapCanvas({
   mindmap,
   selectedNodeId,
   editingNodeId,
+  focusNodeId,
+  focusNonce,
+  onFocusNodeComplete,
   onSelectNode,
   onStartEdit,
   onTextChange,
@@ -176,7 +182,7 @@ export function MindmapCanvas({
   onMoveNode
 }: MindmapCanvasProps) {
   const { t } = useI18n()
-  const { containerRef, viewport, containerSize, setViewport, fit, zoomAt, zoomBy, zoomTo } =
+  const { containerRef, viewport, containerSize, setViewport, fit, zoomAt, zoomBy, zoomTo, panTo } =
     useMindmapViewport()
 
   const [fontsReady, setFontsReady] = useState(() => document.fonts.status === 'loaded')
@@ -194,12 +200,14 @@ export function MindmapCanvas({
   const dragRef = useRef<DragSession | null>(null)
   const panRef = useRef<PanSession | null>(null)
   const fittedRef = useRef('')
+  const onFocusNodeCompleteRef = useRef(onFocusNodeComplete)
 
   useEffect(() => {
     layoutRef.current = layout
     viewportRef.current = viewport
     mindmapRef.current = mindmap
     onMoveNodeRef.current = onMoveNode
+    onFocusNodeCompleteRef.current = onFocusNodeComplete
   })
 
   useEffect(() => {
@@ -223,6 +231,17 @@ export function MindmapCanvas({
     fittedRef.current = key
     fit(layout.width, layout.height)
   }, [mindmap.id, fontsReady, containerSize.width, containerSize.height, layout.width, layout.height, fit])
+
+  // Center the viewport on a node requested via search / navigation. Waits for
+  // container measurement so the auto-fit has already run before we pan.
+  useEffect(() => {
+    if (!focusNodeId) return
+    if (containerSize.width === 0 || containerSize.height === 0) return
+    const positioned = layout.nodeById[focusNodeId]
+    if (!positioned) return
+    panTo(positioned.x + positioned.width / 2, positioned.y + positioned.height / 2)
+    onFocusNodeCompleteRef.current?.()
+  }, [focusNodeId, focusNonce, layout, containerSize, panTo])
 
   useEffect(() => {
     const element = containerRef.current

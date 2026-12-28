@@ -4,11 +4,15 @@ import { app, dialog, ipcMain, type BrowserWindow } from 'electron'
 import {
   IPC,
   type ExportResult,
-  type ImportResult
+  type ImportResult,
+  type SyncConfigureInput,
+  type SyncPullResult,
+  type SyncPushResult
 } from '@shared/ipc'
 import { resolveLanguageFromLocale, translate, type TranslationKey } from '@shared/i18n'
 import { isRecord } from '@shared/utils'
 import type { StateRepository } from './state-repository'
+import type { SyncService } from './sync-service'
 
 const MAX_IMPORT_BYTES = 25 * 1024 * 1024
 const TITLEBAR_HEIGHT = 44
@@ -16,6 +20,7 @@ const DEFAULT_EXPORT_NAME = 'kanban-export.json'
 
 interface IpcDeps {
   repository: StateRepository
+  syncService: SyncService
   getWindow: () => BrowserWindow | null
 }
 
@@ -32,7 +37,7 @@ function sanitizeExportName(value: unknown): string {
   return DEFAULT_EXPORT_NAME
 }
 
-export function registerIpcHandlers({ repository, getWindow }: IpcDeps): void {
+export function registerIpcHandlers({ repository, syncService, getWindow }: IpcDeps): void {
   ipcMain.handle(IPC.LoadState, async () => {
     try {
       return await repository.load()
@@ -108,4 +113,33 @@ export function registerIpcHandlers({ repository, getWindow }: IpcDeps): void {
     }
     window.setBackgroundColor(color)
   })
+
+  ipcMain.handle(IPC.GetSyncConfig, () => syncService.getConfig())
+
+  ipcMain.handle(IPC.ConfigureSync, async (_event, input: unknown) => {
+    if (!isRecord(input)) return syncService.getConfig()
+    const cleaned: SyncConfigureInput = {}
+    if (input.provider === 'github' || input.provider === 'gitlab') {
+      cleaned.provider = input.provider
+    }
+    if (typeof input.token === 'string' || input.token === null) {
+      cleaned.token = typeof input.token === 'string' ? input.token : null
+    }
+    if (typeof input.targetId === 'string') cleaned.targetId = input.targetId
+    if (typeof input.fileName === 'string') cleaned.fileName = input.fileName
+    if (typeof input.baseUrl === 'string') cleaned.baseUrl = input.baseUrl
+    return syncService.configure(cleaned)
+  })
+
+  ipcMain.handle(IPC.PushSync, async (_event, payload: unknown): Promise<SyncPushResult> => {
+    if (typeof payload !== 'string') {
+      return { ok: false, errorCode: 'invalid_data', error: msg('ipc.invalidExport') }
+    }
+    if (payload.length > MAX_IMPORT_BYTES) {
+      return { ok: false, errorCode: 'too_large' }
+    }
+    return syncService.push(payload)
+  })
+
+  ipcMain.handle(IPC.PullSync, async (): Promise<SyncPullResult> => syncService.pull())
 }

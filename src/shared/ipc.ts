@@ -6,7 +6,11 @@ export const IPC = {
   FlushDone: 'state:flush-done',
   ExportData: 'data:export',
   ImportData: 'data:import',
-  SetWindowChrome: 'window:set-chrome'
+  SetWindowChrome: 'window:set-chrome',
+  GetSyncConfig: 'sync:get-config',
+  ConfigureSync: 'sync:configure',
+  PushSync: 'sync:push',
+  PullSync: 'sync:pull'
 } as const
 
 export interface ExportResult {
@@ -31,6 +35,70 @@ export interface WindowChrome {
   symbolColor: string
 }
 
+export type SyncProvider = 'github' | 'gitlab'
+
+export type SyncErrorCode =
+  | 'token_required'
+  | 'unauthorized'
+  | 'target_required'
+  | 'target_not_found'
+  | 'empty'
+  | 'too_large'
+  | 'invalid_data'
+  | 'network'
+  | 'unknown'
+
+export interface SyncProviderConfig {
+  hasToken: boolean
+  /** Gist ID for GitHub or snippet ID for GitLab. */
+  targetId: string
+  fileName: string
+  lastSyncAt: string | null
+  lastSyncDirection: 'push' | 'pull' | null
+}
+
+export interface GitLabProviderConfig extends SyncProviderConfig {
+  baseUrl: string
+}
+
+export interface SyncConfig {
+  provider: SyncProvider
+  github: SyncProviderConfig
+  gitlab: GitLabProviderConfig
+}
+
+export interface SyncConfigureInput {
+  /** `undefined` keeps the current provider. */
+  provider?: SyncProvider
+  /** `undefined` keeps the saved token, `null` clears it, a string replaces it. */
+  token?: string | null
+  targetId?: string
+  fileName?: string
+  /** GitLab server URL; ignored for GitHub. */
+  baseUrl?: string
+}
+
+export interface SyncPushResult {
+  ok: boolean
+  provider?: SyncProvider
+  targetId?: string
+  url?: string
+  updatedAt?: string
+  errorCode?: SyncErrorCode
+  error?: string
+}
+
+export interface SyncPullResult {
+  ok: boolean
+  provider?: SyncProvider
+  data?: string
+  targetId?: string
+  updatedAt?: string
+  exportedAt?: string
+  errorCode?: SyncErrorCode
+  error?: string
+}
+
 /** API exposed to the renderer through `contextBridge` as `window.api`. */
 export interface KanbanApi {
   readonly platform: string
@@ -41,4 +109,8 @@ export interface KanbanApi {
   exportData(payload: string, suggestedName: string): Promise<ExportResult>
   importData(): Promise<ImportResult>
   setWindowChrome(chrome: WindowChrome): Promise<void>
+  getSyncConfig(): Promise<SyncConfig>
+  configureSync(input: SyncConfigureInput): Promise<SyncConfig>
+  pushSync(payload: string): Promise<SyncPushResult>
+  pullSync(): Promise<SyncPullResult>
 }

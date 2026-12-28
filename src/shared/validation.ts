@@ -340,10 +340,23 @@ export function sanitizeSettings(raw: unknown): Settings {
  */
 export function sanitizePersistedState(raw: unknown): PersistedState | null {
   if (!isRecord(raw)) return null
-  const candidate =
-    isRecord(raw.state) && Array.isArray(raw.state.boards) ? raw.state : raw
-  if (!Array.isArray(candidate.boards)) return null
+  const source = isRecord(raw.state) ? raw.state : raw
 
+  // Accept the export envelope, a raw application state, and also a single
+  // board or mind map so that individually exported items can be imported.
+  let candidate: Record<string, unknown>
+  if (Array.isArray(source.boards) || Array.isArray(source.mindmaps)) {
+    candidate = source
+  } else if (Array.isArray(source.columns) && isRecord(source.cards)) {
+    candidate = { boards: [source] }
+  } else if (isRecord(source.nodes) && typeof source.rootId === 'string') {
+    candidate = { mindmaps: [source] }
+  } else {
+    return null
+  }
+
+  const rawBoards = Array.isArray(candidate.boards) ? candidate.boards : []
+  const rawMindmaps = Array.isArray(candidate.mindmaps) ? candidate.mindmaps : []
   const boards: Board[] = []
   const boardIdMap = new Map<string, string>()
   const usedIds = new Set<string>()
@@ -351,7 +364,7 @@ export function sanitizePersistedState(raw: unknown): PersistedState | null {
   const settings = sanitizeSettings(candidate.settings)
   const language = settings.language
 
-  for (const entry of candidate.boards) {
+  for (const entry of rawBoards) {
     const board = sanitizeBoard(entry, language)
     if (!board) continue
     if (usedIds.has(board.id)) board.id = newId()
@@ -369,8 +382,8 @@ export function sanitizePersistedState(raw: unknown): PersistedState | null {
   const mindmaps: Mindmap[] = []
   const mindmapIdMap = new Map<string, string>()
   const usedMindmapIds = new Set<string>()
-  if (Array.isArray(candidate.mindmaps)) {
-    for (const entry of candidate.mindmaps) {
+  if (Array.isArray(rawMindmaps)) {
+    for (const entry of rawMindmaps) {
       const mindmap = sanitizeMindmap(entry, language)
       if (!mindmap) continue
       if (usedMindmapIds.has(mindmap.id)) mindmap.id = newId()
@@ -384,7 +397,14 @@ export function sanitizePersistedState(raw: unknown): PersistedState | null {
   const activeMindmapId = rawActiveMindmapId
     ? mindmapIdMap.get(rawActiveMindmapId) ?? mindmaps[0]?.id ?? null
     : mindmaps[0]?.id ?? null
-  const mode: WorkspaceMode = candidate.mode === 'mindmap' ? 'mindmap' : 'kanban'
+  const mode: WorkspaceMode =
+    candidate.mode === 'mindmap'
+      ? 'mindmap'
+      : candidate.mode === 'kanban'
+        ? 'kanban'
+        : boards.length === 0 && mindmaps.length > 0
+          ? 'mindmap'
+          : 'kanban'
 
   return {
     boards,

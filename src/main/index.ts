@@ -13,6 +13,7 @@ import { IPC } from '@shared/ipc'
 import type { Language } from '@shared/types'
 import { registerIpcHandlers } from './ipc'
 import { StateRepository } from './state-repository'
+import { SyncService } from './sync-service'
 import { createMainWindow } from './window'
 
 const USER_DATA_DIR_NAME = 'kanban-desktop'
@@ -100,7 +101,8 @@ if (!gotSingleInstanceLock) {
 
   app.whenReady().then(() => {
     const repository = new StateRepository()
-    registerIpcHandlers({ repository, getWindow: () => mainWindow })
+    const syncService = new SyncService()
+    registerIpcHandlers({ repository, syncService, getWindow: () => mainWindow })
     setupMenu(resolveLanguageFromLocale(app.getLocale()))
 
     let allowQuit = false

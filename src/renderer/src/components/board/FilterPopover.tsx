@@ -1,13 +1,30 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, SlidersHorizontal } from 'lucide-react'
 import { PRIORITY_META } from '@shared/constants'
-import type { Board, Filters, Priority } from '@shared/types'
+import type { TranslationKey } from '@shared/i18n'
+import type { Board, ChecklistFilter, DueFilter, Filters, Priority } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
 import { Button } from '@renderer/components/ui/Button'
 import styles from './FilterPopover.module.css'
 
 const FILTER_PRIORITIES: readonly Priority[] = ['urgent', 'high', 'medium', 'low']
+const DUE_OPTIONS: readonly DueFilter[] = ['any', 'overdue', 'today', 'week', 'noDate']
+const CHECKLIST_OPTIONS: readonly ChecklistFilter[] = ['any', 'incomplete', 'complete']
+
+const DUE_LABEL_KEYS: Record<DueFilter, TranslationKey> = {
+  any: 'filters.dueAny',
+  overdue: 'filters.dueOverdue',
+  today: 'filters.dueToday',
+  week: 'filters.dueWeek',
+  noDate: 'filters.dueNoDate'
+}
+
+const CHECKLIST_LABEL_KEYS: Record<ChecklistFilter, TranslationKey> = {
+  any: 'filters.checklistAny',
+  incomplete: 'filters.checklistIncomplete',
+  complete: 'filters.checklistComplete'
+}
 
 interface FilterPopoverProps {
   board: Board
@@ -15,16 +32,20 @@ interface FilterPopoverProps {
   activeCount: number
   onToggleLabel: (labelId: string) => void
   onTogglePriority: (priority: Priority) => void
+  onSetDue: (due: DueFilter) => void
+  onSetChecklist: (checklist: ChecklistFilter) => void
   onReset: () => void
 }
 
-/** Dropdown panel for filtering cards by labels and priority. */
+/** Dropdown panel for filtering cards by labels, priority, due date and checklist. */
 export function FilterPopover({
   board,
   filters,
   activeCount,
   onToggleLabel,
   onTogglePriority,
+  onSetDue,
+  onSetChecklist,
   onReset
 }: FilterPopoverProps) {
   const { t, priorityLabel } = useI18n()
@@ -116,6 +137,48 @@ export function FilterPopover({
                   >
                     <span className={styles.priorityDot} />
                     <span className={styles.chipText}>{priorityLabel(priority)}</span>
+                    {selected && <Check size={13} strokeWidth={2.6} className={styles.check} />}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className={styles.section}>
+            <h3 className={styles.sectionTitle}>{t('filters.due')}</h3>
+            <div className={styles.chips}>
+              {DUE_OPTIONS.map((value) => {
+                const selected = filters.due === value
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className={cx(styles.chip, selected && styles.optionChipActive)}
+                    aria-pressed={selected}
+                    onClick={() => onSetDue(value)}
+                  >
+                    <span className={styles.chipText}>{t(DUE_LABEL_KEYS[value])}</span>
+                    {selected && <Check size={13} strokeWidth={2.6} className={styles.check} />}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className={styles.section}>
+            <h3 className={styles.sectionTitle}>{t('filters.checklist')}</h3>
+            <div className={styles.chips}>
+              {CHECKLIST_OPTIONS.map((value) => {
+                const selected = filters.checklist === value
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className={cx(styles.chip, selected && styles.optionChipActive)}
+                    aria-pressed={selected}
+                    onClick={() => onSetChecklist(value)}
+                  >
+                    <span className={styles.chipText}>{t(CHECKLIST_LABEL_KEYS[value])}</span>
                     {selected && <Check size={13} strokeWidth={2.6} className={styles.check} />}
                   </button>
                 )

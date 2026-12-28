@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Copy, MoreHorizontal, Plus, Search, Tags, Trash2, X } from 'lucide-react'
-import type { Board, Filters, Priority } from '@shared/types'
+import { Archive, Copy, MoreHorizontal, Plus, Search, Tags, Trash2, X } from 'lucide-react'
+import type { Board, ChecklistFilter, DueFilter, Filters, Priority } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { useAppStore } from '@renderer/store/store'
 import { Button } from '@renderer/components/ui/Button'
@@ -16,6 +16,7 @@ interface BoardHeaderProps {
   activeFilterCount: number
   visibleCount: number
   onOpenLabels: () => void
+  onOpenArchive: () => void
   onRequestDuplicateBoard: () => void
   onRequestDeleteBoard: () => void
 }
@@ -27,6 +28,7 @@ export function BoardHeader({
   activeFilterCount,
   visibleCount,
   onOpenLabels,
+  onOpenArchive,
   onRequestDuplicateBoard,
   onRequestDeleteBoard
 }: BoardHeaderProps) {
@@ -85,6 +87,14 @@ export function BoardHeader({
     setFilters(board.id, { priorities: next })
   }
 
+  const setDue = (due: DueFilter) => {
+    setFilters(board.id, { due })
+  }
+
+  const setChecklist = (checklist: ChecklistFilter) => {
+    setFilters(board.id, { checklist })
+  }
+
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -94,7 +104,8 @@ export function BoardHeader({
     }
   }
 
-  const cardCount = Object.keys(board.cards).length
+  const cardCount = Object.values(board.cards).filter((card) => !card.archived).length
+  const archivedCount = Object.keys(board.cards).length - cardCount
 
   return (
     <header className={styles.header}>
@@ -145,6 +156,15 @@ export function BoardHeader({
                 label: t('board.manageLabels'),
                 icon: <Tags size={15} />,
                 onSelect: onOpenLabels
+              },
+              {
+                key: 'archive',
+                label:
+                  archivedCount > 0
+                    ? t('board.archiveWithCount', { count: archivedCount })
+                    : t('board.archive'),
+                icon: <Archive size={15} />,
+                onSelect: onOpenArchive
               },
               {
                 key: 'delete',
@@ -199,6 +219,8 @@ export function BoardHeader({
           activeCount={activeFilterCount}
           onToggleLabel={toggleLabel}
           onTogglePriority={togglePriority}
+          onSetDue={setDue}
+          onSetChecklist={setChecklist}
           onReset={() => resetFilters(board.id)}
         />
         <Button variant="ghost" icon={<Tags size={15} />} onClick={onOpenLabels}>

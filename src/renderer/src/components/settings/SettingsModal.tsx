@@ -606,6 +606,17 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               label={t('settings.confirmDelete')}
             />
           </div>
+          <div className={styles.toggleRow}>
+            <div className={styles.toggleText}>
+              <span className={styles.rowTitle}>{t('settings.dueNotifications')}</span>
+              <span className={styles.rowHint}>{t('settings.dueNotificationsHint')}</span>
+            </div>
+            <Toggle
+              checked={settings.dueNotifications}
+              onChange={(checked) => updateSettings({ dueNotifications: checked })}
+              label={t('settings.dueNotifications')}
+            />
+          </div>
         </section>
 
         <section className={styles.section}>

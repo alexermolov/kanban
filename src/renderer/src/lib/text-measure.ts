@@ -87,3 +87,20 @@ export function measureTextLines(text: string, font: string, maxWidth: number): 
   }
   return { maxLineWidth, lineCount }
 }
+
+/**
+ * Wraps `text` into visual lines using the exact same rules as
+ * `measureTextLines`, so exported SVG matches the on-screen layout.
+ */
+export function wrapTextLines(text: string, font: string, maxWidth: number): string[] {
+  const paragraphs = text.split(/\r?\n/)
+  const ctx = getContext()
+  if (!ctx) return paragraphs
+
+  ctx.font = font
+  const lines: string[] = []
+  for (const paragraph of paragraphs) {
+    lines.push(...wrapParagraph(ctx, paragraph, maxWidth))
+  }
+  return lines.length > 0 ? lines : ['']
+}

@@ -67,6 +67,8 @@ export interface AppStore {
   settings: Settings
   /** Transient, per-board filter state. Never persisted. */
   filtersByBoard: Record<string, Filters>
+  /** Transient: asks the board view to open a card after navigation. */
+  pendingRevealCard: { boardId: string; cardId: string } | null
   historyPast: Snapshot[]
   historyFuture: Snapshot[]
   /** Number of active history transactions (drag, open modal, …). */
@@ -95,6 +97,11 @@ export interface AppStore {
   deleteCard: (boardId: string, cardId: string) => void
   duplicateCard: (boardId: string, cardId: string) => string | null
   moveCard: (boardId: string, cardId: string, toColumnId: string, toIndex: number) => void
+
+  archiveCard: (boardId: string, cardId: string) => void
+  restoreCard: (boardId: string, cardId: string) => void
+  requestRevealCard: (boardId: string, cardId: string) => void
+  clearPendingRevealCard: () => void
 
   addLabel: (boardId: string, name: string, color: string) => string | null
   updateLabel: (boardId: string, labelId: string, patch: LabelPatch) => void
@@ -211,6 +218,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
     activeMindmapId: null,
     settings: DEFAULT_SETTINGS,
     filtersByBoard: {},
+    pendingRevealCard: null,
     historyPast: [],
     historyFuture: [],
     txDepth: 0,
@@ -433,6 +441,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
         priority: 'none',
         color: null,
         checklist: [],
+        archived: false,
         createdAt: now,
         updatedAt: now
       }
@@ -492,6 +501,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
         ...source,
         id: newId(),
         checklist: source.checklist.map((item) => ({ ...item, id: newId() })),
+        archived: false,
         createdAt: now,
         updatedAt: now
       }
@@ -517,6 +527,42 @@ export const useAppStore = create<AppStore>()((set, get) => {
 
     moveCard: (boardId, cardId, toColumnId, toIndex) => {
       mutateBoard(boardId, (board) => moveCardInBoard(board, cardId, toColumnId, toIndex))
+    },
+
+    archiveCard: (boardId, cardId) => {
+      mutateBoard(boardId, (board) => {
+        const card = board.cards[cardId]
+        if (!card || card.archived) return board
+        return {
+          ...board,
+          cards: {
+            ...board.cards,
+            [cardId]: { ...card, archived: true, updatedAt: new Date().toISOString() }
+          }
+        }
+      })
+    },
+
+    restoreCard: (boardId, cardId) => {
+      mutateBoard(boardId, (board) => {
+        const card = board.cards[cardId]
+        if (!card || !card.archived) return board
+        return {
+          ...board,
+          cards: {
+            ...board.cards,
+            [cardId]: { ...card, archived: false, updatedAt: new Date().toISOString() }
+          }
+        }
+      })
+    },
+
+    requestRevealCard: (boardId, cardId) => {
+      set({ pendingRevealCard: { boardId, cardId } })
+    },
+
+    clearPendingRevealCard: () => {
+      if (get().pendingRevealCard !== null) set({ pendingRevealCard: null })
     },
 
     addLabel: (boardId, name, color) => {

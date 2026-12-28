@@ -1,4 +1,4 @@
-import { Kanban, Moon, Network, Redo2, Settings, SquareKanban, Sun, Undo2 } from 'lucide-react'
+import { Kanban, Moon, Network, Redo2, Search, Settings, SquareKanban, Sun, Undo2 } from 'lucide-react'
 import { cx } from '@renderer/lib/cx'
 import { useResolvedTheme } from '@renderer/hooks/useResolvedTheme'
 import { useI18n } from '@renderer/i18n'
@@ -8,9 +8,10 @@ import styles from './Titlebar.module.css'
 
 interface TitlebarProps {
   onOpenSettings: () => void
+  onOpenSearch: () => void
 }
 
-export function Titlebar({ onOpenSettings }: TitlebarProps) {
+export function Titlebar({ onOpenSettings, onOpenSearch }: TitlebarProps) {
   const resolvedTheme = useResolvedTheme()
   const { t } = useI18n()
   const mode = useAppStore((state) => state.mode)
@@ -61,6 +62,10 @@ export function Titlebar({ onOpenSettings }: TitlebarProps) {
 
       <div className={styles.spacer} />
       <div className={styles.actions}>
+        <IconButton label={t('titlebar.search')} onClick={onOpenSearch}>
+          <Search size={17} />
+        </IconButton>
+        <span className={styles.divider} />
         <IconButton label={t('titlebar.undo')} disabled={!canUndo} onClick={undo}>
           <Undo2 size={17} />
         </IconButton>

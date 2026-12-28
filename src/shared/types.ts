@@ -27,6 +27,8 @@ export interface Card {
   /** Hex accent color of the card, or `null` to inherit the default card style. */
   color: string | null
   checklist: ChecklistItem[]
+  /** Archived cards stay on the board but are hidden from the regular view. */
+  archived: boolean
   createdAt: string
   updatedAt: string
 }
@@ -94,12 +96,19 @@ export interface Settings {
   background: BoardBackground
   /** Ask for confirmation before destructive actions. */
   confirmDelete: boolean
+  /** Show desktop notifications for cards that are due today or overdue. */
+  dueNotifications: boolean
 }
+
+export type DueFilter = 'any' | 'overdue' | 'today' | 'week' | 'noDate'
+export type ChecklistFilter = 'any' | 'incomplete' | 'complete'
 
 export interface Filters {
   search: string
   labelIds: string[]
   priorities: Priority[]
+  due: DueFilter
+  checklist: ChecklistFilter
 }
 
 /** Everything that is persisted to disk. */

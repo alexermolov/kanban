@@ -8,7 +8,7 @@ import styles from './Sidebar.module.css'
 
 function BoardListItem({ board, active }: { board: Board; active: boolean }) {
   const setActiveBoard = useAppStore((state) => state.setActiveBoard)
-  const cardCount = Object.keys(board.cards).length
+  const cardCount = Object.values(board.cards).filter((card) => !card.archived).length
   return (
     <button
       type="button"

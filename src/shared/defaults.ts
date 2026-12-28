@@ -21,11 +21,12 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: '#6366f1',
   density: 'comfortable',
   background: 'default',
-  confirmDelete: true
+  confirmDelete: true,
+  dueNotifications: true
 }
 
 export function createEmptyFilters(): Filters {
-  return { search: '', labelIds: [], priorities: [] }
+  return { search: '', labelIds: [], priorities: [], due: 'any', checklist: 'any' }
 }
 
 export function defaultLabels(language: Language): Label[] {
@@ -217,6 +218,7 @@ function buildDemoState(language: Language): PersistedState {
         text: tr(key),
         done
       })),
+      archived: false,
       createdAt,
       updatedAt: createdAt
     }

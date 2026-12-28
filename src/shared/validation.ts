@@ -79,6 +79,7 @@ function sanitizeCard(raw: unknown, id: string, seen: Set<string>, language: Lan
     priority: sanitizePriority(raw.priority),
     color: sanitizeOptionalColor(raw.color),
     checklist: sanitizeChecklist(raw.checklist, seen),
+    archived: raw.archived === true,
     createdAt: str(raw.createdAt) || now,
     updatedAt: str(raw.updatedAt) || now
   }
@@ -330,7 +331,11 @@ export function sanitizeSettings(raw: unknown): Settings {
     density,
     background,
     confirmDelete:
-      typeof source.confirmDelete === 'boolean' ? source.confirmDelete : DEFAULT_SETTINGS.confirmDelete
+      typeof source.confirmDelete === 'boolean' ? source.confirmDelete : DEFAULT_SETTINGS.confirmDelete,
+    dueNotifications:
+      typeof source.dueNotifications === 'boolean'
+        ? source.dueNotifications
+        : DEFAULT_SETTINGS.dueNotifications
   }
 }
 

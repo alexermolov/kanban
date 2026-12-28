@@ -36,6 +36,7 @@ import { useAppStore } from '@renderer/store/store'
 import { Button } from '@renderer/components/ui/Button'
 import { ConfirmDialog } from '@renderer/components/ui/ConfirmDialog'
 import { CardModal } from '@renderer/components/card/CardModal'
+import { ArchiveModal } from './ArchiveModal'
 import { BoardColumn } from './BoardColumn'
 import { BoardHeader } from './BoardHeader'
 import { CardPreview } from './CardPreview'
@@ -88,20 +89,31 @@ export function BoardView() {
 
   const [openCardId, setOpenCardId] = useState<string | null>(null)
   const [labelsOpen, setLabelsOpen] = useState(false)
+  const [archiveOpen, setArchiveOpen] = useState(false)
   const [wipColumnId, setWipColumnId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null)
   const dragRef = useRef<'card' | 'column' | null>(null)
 
   const boardId = board?.id ?? null
+  const pendingReveal = useAppStore((state) => state.pendingRevealCard)
 
   // Switching boards should never leave another board's modal open.
   useEffect(() => {
     setOpenCardId(null)
     setLabelsOpen(false)
+    setArchiveOpen(false)
     setWipColumnId(null)
     setConfirm(null)
   }, [boardId])
+
+  // Global search can ask the board to open a specific card after navigation.
+  useEffect(() => {
+    if (!pendingReveal || !boardId) return
+    if (pendingReveal.boardId !== boardId) return
+    setOpenCardId(pendingReveal.cardId)
+    useAppStore.getState().clearPendingRevealCard()
+  }, [pendingReveal, boardId])
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
@@ -170,6 +182,7 @@ export function BoardView() {
   const closeModals = () => {
     setOpenCardId(null)
     setLabelsOpen(false)
+    setArchiveOpen(false)
     setWipColumnId(null)
   }
 
@@ -392,6 +405,7 @@ export function BoardView() {
         activeFilterCount={filterCount}
         visibleCount={visibleCount}
         onOpenLabels={() => setLabelsOpen(true)}
+        onOpenArchive={() => setArchiveOpen(true)}
         onRequestDuplicateBoard={requestDuplicateBoard}
         onRequestDeleteBoard={requestDeleteBoard}
       />
@@ -468,6 +482,8 @@ export function BoardView() {
       {labelsOpen && (
         <LabelManagerModal boardId={board.id} onClose={() => setLabelsOpen(false)} />
       )}
+
+      {archiveOpen && <ArchiveModal boardId={board.id} onClose={() => setArchiveOpen(false)} />}
 
       {wipColumn && (
         <WipLimitModal

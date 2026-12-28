@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Copy, MoreHorizontal, Palette, SquarePen, Trash2 } from 'lucide-react'
+import { Archive, Copy, MoreHorizontal, Palette, SquarePen, Trash2 } from 'lucide-react'
 import { ACCENT_ELEMENT_COLORS } from '@shared/constants'
 import type { Card, Label } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
@@ -44,6 +44,7 @@ export function CardItem({
 }: CardItemProps) {
   const { t } = useI18n()
   const updateCard = useAppStore((state) => state.updateCard)
+  const archiveCard = useAppStore((state) => state.archiveCard)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.id,
     data: { type: 'card', columnId },
@@ -128,6 +129,12 @@ export function CardItem({
               label: t('common.duplicate'),
               icon: <Copy size={15} />,
               onSelect: () => onDuplicate(card.id)
+            },
+            {
+              key: 'archive',
+              label: t('card.archive'),
+              icon: <Archive size={15} />,
+              onSelect: () => archiveCard(boardId, card.id)
             },
             {
               key: 'delete',

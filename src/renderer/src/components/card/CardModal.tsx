@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { Check, Copy, Plus, Tags, Trash2, X } from 'lucide-react'
+import { Check, Archive, Copy, Plus, Tags, Trash2, X } from 'lucide-react'
 import { ACCENT_ELEMENT_COLORS, PRIORITY_ORDER } from '@shared/constants'
 import type { Card, Priority } from '@shared/types'
 import { newId } from '@shared/utils'
@@ -29,6 +29,7 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
   const moveCard = useAppStore((state) => state.moveCard)
   const duplicateCard = useAppStore((state) => state.duplicateCard)
   const deleteCard = useAppStore((state) => state.deleteCard)
+  const archiveCard = useAppStore((state) => state.archiveCard)
   const confirmDelete = useAppStore((state) => state.settings.confirmDelete)
 
   const [titleDraft, setTitleDraft] = useState(card?.title ?? '')
@@ -110,6 +111,11 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
 
   const handleDuplicate = () => {
     duplicateCard(boardId, cardId)
+    onClose()
+  }
+
+  const handleArchive = () => {
+    archiveCard(boardId, cardId)
     onClose()
   }
 
@@ -357,6 +363,9 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
             <div className={styles.actions}>
               <Button variant="ghost" block icon={<Copy size={15} />} onClick={handleDuplicate}>
                 {t('common.duplicate')}
+              </Button>
+              <Button variant="ghost" block icon={<Archive size={15} />} onClick={handleArchive}>
+                {t('card.archive')}
               </Button>
               <Button
                 variant="dangerGhost"

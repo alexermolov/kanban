@@ -1,10 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, dialog, ipcMain, type BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, Notification, type BrowserWindow } from 'electron'
 import {
   IPC,
   type ExportResult,
   type ImportResult,
+  type SaveFileResult,
   type SyncAutoSyncInput,
   type SyncConfigureInput,
   type SyncPullResult,
@@ -36,6 +37,23 @@ function msg(key: TranslationKey): string {
 function sanitizeExportName(value: unknown): string {
   if (typeof value === 'string' && /^[\w.\- ]+\.json$/i.test(value)) return value
   return DEFAULT_EXPORT_NAME
+}
+
+function sanitizeFileBase(value: unknown, extension: string): string {
+  const fallback = `export.${extension}`
+  if (typeof value !== 'string') return fallback
+  // Keep Unicode names (e.g. Cyrillic titles) but drop characters that are
+  // invalid in file names on any supported platform.
+  const cleaned = value
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^\.+|\.+$/g, '')
+    .slice(0, 120)
+    .trim()
+  if (!cleaned) return fallback
+  const suffix = `.${extension}`
+  return cleaned.toLowerCase().endsWith(suffix) ? cleaned : `${cleaned}${suffix}`
 }
 
 export function registerIpcHandlers({ repository, syncService, getWindow }: IpcDeps): void {
@@ -95,6 +113,46 @@ export function registerIpcHandlers({ repository, syncService, getWindow }: IpcD
     } catch (error) {
       return { ok: false, error: errorMessage(error) }
     }
+  })
+
+  ipcMain.handle(
+    IPC.SaveFile,
+    async (_event, input: unknown): Promise<SaveFileResult> => {
+      const window = getWindow()
+      if (!window) return { ok: false, error: msg('ipc.windowNotFound') }
+      if (!isRecord(input) || typeof input.data !== 'string' || typeof input.extension !== 'string') {
+        return { ok: false, error: msg('ipc.invalidExport') }
+      }
+      const extension = /^[a-z0-9]{1,8}$/i.test(input.extension) ? input.extension.toLowerCase() : null
+      if (!extension) return { ok: false, error: msg('ipc.invalidExport') }
+      const encoding = input.encoding === 'base64' ? 'base64' : 'text'
+
+      try {
+        const { canceled, filePath } = await dialog.showSaveDialog(window, {
+          title: msg('ipc.exportDialogTitle'),
+          defaultPath: join(app.getPath('documents'), sanitizeFileBase(input.suggestedName, extension)),
+          filters: [{ name: extension.toUpperCase(), extensions: [extension] }]
+        })
+        if (canceled || !filePath) return { ok: false, canceled: true }
+        if (encoding === 'base64') {
+          await writeFile(filePath, Buffer.from(input.data, 'base64'))
+        } else {
+          await writeFile(filePath, input.data, 'utf8')
+        }
+        return { ok: true, path: filePath }
+      } catch (error) {
+        return { ok: false, error: errorMessage(error) }
+      }
+    }
+  )
+
+  ipcMain.handle(IPC.Notify, (_event, input: unknown) => {
+    if (!isRecord(input)) return
+    const title = typeof input.title === 'string' ? input.title.slice(0, 200) : ''
+    const body = typeof input.body === 'string' ? input.body.slice(0, 500) : ''
+    if (!title) return
+    if (!Notification.isSupported()) return
+    new Notification({ title, body }).show()
   })
 
   ipcMain.handle(IPC.SetWindowChrome, (_event, chrome: unknown) => {

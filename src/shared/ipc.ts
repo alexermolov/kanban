@@ -6,6 +6,8 @@ export const IPC = {
   FlushDone: 'state:flush-done',
   ExportData: 'data:export',
   ImportData: 'data:import',
+  SaveFile: 'data:save-file',
+  Notify: 'app:notify',
   SetWindowChrome: 'window:set-chrome',
   GetSyncConfig: 'sync:get-config',
   ConfigureSync: 'sync:configure',
@@ -25,6 +27,28 @@ export interface ImportResult {
   canceled?: boolean
   data?: string
   error?: string
+}
+
+export interface SaveFileInput {
+  /** Suggested file name including the extension. */
+  suggestedName: string
+  /** Extension without the leading dot, e.g. `png` or `svg`. */
+  extension: string
+  /** `text` writes UTF-8, `base64` decodes binary content before writing. */
+  encoding: 'text' | 'base64'
+  data: string
+}
+
+export interface SaveFileResult {
+  ok: boolean
+  canceled?: boolean
+  path?: string
+  error?: string
+}
+
+export interface NotifyInput {
+  title: string
+  body: string
 }
 
 export interface WindowChrome {
@@ -120,6 +144,8 @@ export interface KanbanApi {
   onFlushRequest(handler: () => Promise<void> | void): void
   exportData(payload: string, suggestedName: string): Promise<ExportResult>
   importData(): Promise<ImportResult>
+  saveFile(input: SaveFileInput): Promise<SaveFileResult>
+  notify(input: NotifyInput): Promise<void>
   setWindowChrome(chrome: WindowChrome): Promise<void>
   getSyncConfig(): Promise<SyncConfig>
   configureSync(input: SyncConfigureInput): Promise<SyncConfig>

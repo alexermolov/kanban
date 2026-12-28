@@ -10,6 +10,7 @@ import {
 import type { MindmapSide } from '@shared/types'
 import { useResolvedTheme } from '@renderer/hooks/useResolvedTheme'
 import { useI18n } from '@renderer/i18n'
+import { buildMindmapSvg, svgToPngDataUrl } from '@renderer/lib/mindmap-export'
 import { useAppStore } from '@renderer/store/store'
 import { Button } from '@renderer/components/ui/Button'
 import { ConfirmDialog } from '@renderer/components/ui/ConfirmDialog'
@@ -324,6 +325,39 @@ export function MindmapView() {
     })
   }
 
+  const exportMindmap = async (format: 'svg' | 'png') => {
+    const state = useAppStore.getState()
+    const map = state.mindmaps.find((item) => item.id === state.activeMindmapId)
+    if (!map) return
+    try {
+      const { svg, width, height } = buildMindmapSvg(map, {
+        theme: resolvedTheme,
+        accent: state.settings.accent
+      })
+      const baseName = map.title.trim() || 'mindmap'
+      if (format === 'svg') {
+        await window.api.saveFile({
+          suggestedName: `${baseName}.svg`,
+          extension: 'svg',
+          encoding: 'text',
+          data: svg
+        })
+      } else {
+        const dataUrl = await svgToPngDataUrl(svg, width, height)
+        const comma = dataUrl.indexOf(',')
+        await window.api.saveFile({
+          suggestedName: `${baseName}.png`,
+          extension: 'png',
+          encoding: 'base64',
+          data: comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl
+        })
+      }
+    } catch (error) {
+      console.error('[mindmap] export failed', error)
+      window.alert(t('mindmap.exportFailed'))
+    }
+  }
+
   // --- Keyboard navigation --------------------------------------------------
 
   useEffect(() => {
@@ -522,6 +556,7 @@ export function MindmapView() {
         onFlipSide={handleFlipSide}
         onRequestDuplicate={requestDuplicateMindmap}
         onRequestDelete={requestDeleteMindmap}
+        onExport={(format) => void exportMindmap(format)}
       />
 
       <div className={styles.canvasArea}>

@@ -4,8 +4,10 @@ import {
   Check,
   ChevronsDownUp,
   ChevronsUpDown,
+  Code,
   Copy,
   GitBranchPlus,
+  Image,
   MoreHorizontal,
   Palette,
   Pencil,
@@ -36,6 +38,7 @@ interface MindmapHeaderProps {
   onFlipSide: () => void
   onRequestDuplicate: () => void
   onRequestDelete: () => void
+  onExport: (format: 'svg' | 'png') => void
 }
 
 export function MindmapHeader({
@@ -51,7 +54,8 @@ export function MindmapHeader({
   onSetColor,
   onFlipSide,
   onRequestDuplicate,
-  onRequestDelete
+  onRequestDelete,
+  onExport
 }: MindmapHeaderProps) {
   const { t, tc } = useI18n()
   const renameMindmap = useAppStore((state) => state.renameMindmap)
@@ -123,6 +127,19 @@ export function MindmapHeader({
                 label: t('mindmap.duplicate'),
                 icon: <Copy size={15} />,
                 onSelect: onRequestDuplicate
+              },
+              {
+                key: 'export-svg',
+                label: t('mindmap.exportSvg'),
+                icon: <Code size={15} />,
+                separatorBefore: true,
+                onSelect: () => onExport('svg')
+              },
+              {
+                key: 'export-png',
+                label: t('mindmap.exportPng'),
+                icon: <Image size={15} />,
+                onSelect: () => onExport('png')
               },
               {
                 key: 'delete',

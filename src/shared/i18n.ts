@@ -21,6 +21,7 @@ const ru = {
   'titlebar.lightTheme': 'Светлая тема',
   'titlebar.darkTheme': 'Тёмная тема',
   'titlebar.settings': 'Настройки',
+  'titlebar.search': 'Поиск по приложению (Ctrl+K)',
 
   // Sidebar
   'sidebar.mindmaps': 'Карты мыслей',
@@ -432,6 +433,56 @@ const ru = {
   'demo.card9.title': 'Согласовать логотип',
   'demo.card9.description': 'Финальный вариант логотипа согласован с командой и заказчиком.',
 
+  // Filters (due date, checklist)
+  'filters.due': 'Срок',
+  'filters.dueAny': 'Любой',
+  'filters.dueOverdue': 'Просрочено',
+  'filters.dueToday': 'Сегодня',
+  'filters.dueWeek': 'Ближайшая неделя',
+  'filters.dueNoDate': 'Без срока',
+  'filters.checklist': 'Чек-лист',
+  'filters.checklistAny': 'Любой',
+  'filters.checklistIncomplete': 'Есть невыполненные',
+  'filters.checklistComplete': 'Все выполнены',
+
+  // Archive
+  'board.archive': 'Архив',
+  'board.archiveWithCount': 'Архив ({count})',
+  'card.archive': 'В архив',
+  'archive.title': 'Архив карточек',
+  'archive.hint': 'Архивные карточки скрыты с доски. Их можно восстановить или удалить.',
+  'archive.empty': 'Архив пуст',
+  'archive.restore': 'Восстановить',
+  'archive.delete': 'Удалить навсегда',
+  'archive.inColumn': 'Колонка: {title}',
+
+  // Command palette
+  'palette.title': 'Поиск по всему приложению',
+  'palette.placeholder': 'Искать доски, карточки и узлы карт…',
+  'palette.empty': 'Начните вводить запрос',
+  'palette.noResults': 'Ничего не найдено',
+  'palette.boards': 'Доски',
+  'palette.cards': 'Карточки',
+  'palette.mindmaps': 'Карты мыслей',
+  'palette.nodes': 'Узлы карт',
+  'palette.hint': '↑↓ — выбрать, Enter — открыть, Esc — закрыть',
+  'palette.openCard': 'Открыть',
+
+  // Notifications
+  'notify.dueTitle': 'Задача на сегодня',
+  'notify.overdueTitle': 'Просроченная задача',
+  'notify.dueBody': '«{title}» — {date}',
+  'notify.overdueBody': '«{title}» — срок был {date}',
+
+  // Mindmap export & settings
+  'mindmap.export': 'Экспорт',
+  'mindmap.exportPng': 'Экспорт в PNG',
+  'mindmap.exportSvg': 'Экспорт в SVG',
+  'mindmap.exportFailed': 'Не удалось экспортировать карту',
+  'settings.dueNotifications': 'Напоминания о сроках',
+  'settings.dueNotificationsHint':
+    'Показывать системное уведомление, когда срок задачи наступает или уже прошёл.',
+
   // Main process
   'menu.edit': 'Правка',
   'menu.window': 'Окно',
@@ -466,6 +517,7 @@ const en: Record<TranslationKey, string> = {
   'titlebar.lightTheme': 'Light theme',
   'titlebar.darkTheme': 'Dark theme',
   'titlebar.settings': 'Settings',
+  'titlebar.search': 'Search app (Ctrl+K)',
 
   // Sidebar
   'sidebar.mindmaps': 'Mind maps',
@@ -877,6 +929,56 @@ const en: Record<TranslationKey, string> = {
   'demo.card8.check3': 'Footer',
   'demo.card9.title': 'Approve the logo',
   'demo.card9.description': 'Final logo approved by the team and the client.',
+
+  // Filters (due date, checklist)
+  'filters.due': 'Due',
+  'filters.dueAny': 'Any',
+  'filters.dueOverdue': 'Overdue',
+  'filters.dueToday': 'Today',
+  'filters.dueWeek': 'Next 7 days',
+  'filters.dueNoDate': 'No due date',
+  'filters.checklist': 'Checklist',
+  'filters.checklistAny': 'Any',
+  'filters.checklistIncomplete': 'Has incomplete',
+  'filters.checklistComplete': 'All done',
+
+  // Archive
+  'board.archive': 'Archive',
+  'board.archiveWithCount': 'Archive ({count})',
+  'card.archive': 'Archive',
+  'archive.title': 'Card archive',
+  'archive.hint': 'Archived cards are hidden from the board. You can restore or delete them.',
+  'archive.empty': 'Archive is empty',
+  'archive.restore': 'Restore',
+  'archive.delete': 'Delete permanently',
+  'archive.inColumn': 'Column: {title}',
+
+  // Command palette
+  'palette.title': 'Search across the app',
+  'palette.placeholder': 'Search boards, cards and mind map nodes…',
+  'palette.empty': 'Start typing to search',
+  'palette.noResults': 'No results found',
+  'palette.boards': 'Boards',
+  'palette.cards': 'Cards',
+  'palette.mindmaps': 'Mind maps',
+  'palette.nodes': 'Mind map nodes',
+  'palette.hint': '↑↓ — select, Enter — open, Esc — close',
+  'palette.openCard': 'Open',
+
+  // Notifications
+  'notify.dueTitle': 'Task due today',
+  'notify.overdueTitle': 'Overdue task',
+  'notify.dueBody': '“{title}” — {date}',
+  'notify.overdueBody': '“{title}” — was due {date}',
+
+  // Mindmap export & settings
+  'mindmap.export': 'Export',
+  'mindmap.exportPng': 'Export as PNG',
+  'mindmap.exportSvg': 'Export as SVG',
+  'mindmap.exportFailed': 'Failed to export the map',
+  'settings.dueNotifications': 'Due date reminders',
+  'settings.dueNotificationsHint':
+    'Show a system notification when a card is due today or overdue.',
 
   // Main process
   'menu.edit': 'Edit',

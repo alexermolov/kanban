@@ -72,6 +72,10 @@
   background: var(--border);
 }
 
+.customItem {
+  border-radius: 7px;
+}
+
 @keyframes menu-in {
   from {
     opacity: 0;

@@ -46,7 +46,7 @@ export function defaultColumnTitles(language: Language): string[] {
 }
 
 export function createEmptyColumn(title: string, wipLimit: number | null = null): Column {
-  return { id: newId(), title, cardIds: [], wipLimit }
+  return { id: newId(), title, cardIds: [], wipLimit, color: null }
 }
 
 export function createEmptyBoard(title: string, language: Language): Board {
@@ -184,6 +184,7 @@ interface DemoCardInput {
   descriptionKey?: TranslationKey
   labels?: Label[]
   priority?: Priority
+  color?: string | null
   dueInDays?: number | null
   checklist?: [key: TranslationKey, done: boolean][]
   createdDaysAgo?: number
@@ -210,6 +211,7 @@ function buildDemoState(language: Language): PersistedState {
       labelIds: (input.labels ?? []).map((label) => label.id),
       dueDate: input.dueInDays == null ? null : dateKeyFromToday(input.dueInDays),
       priority: input.priority ?? 'none',
+      color: input.color ?? null,
       checklist: (input.checklist ?? []).map(([key, done]) => ({
         id: newId(),
         text: tr(key),
@@ -343,10 +345,10 @@ function buildDemoState(language: Language): PersistedState {
     description: tr('demo.boardDescription'),
     labels: [design, dev, qa, docs, bug],
     columns: [
-      { id: newId(), title: tr('demo.columnBacklog'), cardIds: [c1.id, c2.id, c3.id, c4.id], wipLimit: null },
-      { id: newId(), title: tr('default.columnInProgress'), cardIds: [c5.id, c6.id], wipLimit: 3 },
-      { id: newId(), title: tr('demo.columnReview'), cardIds: [c7.id], wipLimit: null },
-      { id: newId(), title: tr('default.columnDone'), cardIds: [c8.id, c9.id], wipLimit: null }
+      { id: newId(), title: tr('demo.columnBacklog'), cardIds: [c1.id, c2.id, c3.id, c4.id], wipLimit: null, color: null },
+      { id: newId(), title: tr('default.columnInProgress'), cardIds: [c5.id, c6.id], wipLimit: 3, color: null },
+      { id: newId(), title: tr('demo.columnReview'), cardIds: [c7.id], wipLimit: null, color: null },
+      { id: newId(), title: tr('default.columnDone'), cardIds: [c8.id, c9.id], wipLimit: null, color: null }
     ],
     cards,
     createdAt: nowIso,

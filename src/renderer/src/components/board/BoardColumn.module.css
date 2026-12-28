@@ -15,6 +15,16 @@
     opacity var(--transition-fast);
 }
 
+/* Custom column color: accent strip on the header and a tinted border. */
+.column[data-column-color] {
+  border-color: color-mix(in srgb, var(--column-color) 32%, var(--border));
+}
+
+.column[data-column-color] .header {
+  box-shadow: inset 0 3px 0 0 var(--column-color);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
 .over {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   box-shadow: var(--accent-ring);

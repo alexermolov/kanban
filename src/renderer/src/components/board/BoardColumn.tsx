@@ -7,7 +7,8 @@ import {
 } from 'react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, MoreHorizontal, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { GripVertical, MoreHorizontal, Palette, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ACCENT_ELEMENT_COLORS } from '@shared/constants'
 import type { Board, Card, Column, Filters } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
@@ -17,6 +18,7 @@ import { visibleCardsForColumn } from '@renderer/store/selectors'
 import { useAppStore } from '@renderer/store/store'
 import { CardComposer } from './CardComposer'
 import { CardItem } from './CardItem'
+import { ColorSwatches } from './ColorSwatches'
 import styles from './BoardColumn.module.css'
 
 const SORT_TRANSITION = { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
@@ -56,6 +58,7 @@ export function BoardColumn({
     })
 
   const renameColumn = useAppStore((state) => state.renameColumn)
+  const setColumnColor = useAppStore((state) => state.setColumnColor)
   const addCard = useAppStore((state) => state.addCard)
   const duplicateCard = useAppStore((state) => state.duplicateCard)
 
@@ -122,7 +125,8 @@ export function BoardColumn({
 
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
-    transition: transition ?? undefined
+    transition: transition ?? undefined,
+    ...(column.color ? { '--column-color': column.color } : {})
   }
 
   return (
@@ -131,6 +135,7 @@ export function BoardColumn({
       style={style}
       aria-label={t('column.regionLabel', { title: column.title })}
       className={cx(styles.column, isOver && !isDragging && styles.over, isDragging && styles.dragging)}
+      {...(column.color ? { 'data-column-color': '' } : {})}
     >
       <header className={styles.header}>
         <button
@@ -160,6 +165,21 @@ export function BoardColumn({
         </span>
         <Menu
           items={[
+            {
+              key: 'color',
+              label: t('column.color'),
+              icon: <Palette size={15} />,
+              render: ({ close }) => (
+                <ColorSwatches
+                  colors={ACCENT_ELEMENT_COLORS}
+                  selected={column.color}
+                  noneLabel={t('column.colorNone')}
+                  groupLabel={t('column.colorGroup')}
+                  onSelect={(color) => setColumnColor(board.id, column.id, color)}
+                  onClose={close}
+                />
+              )
+            },
             {
               key: 'wip',
               label: t('column.wipLimit'),
@@ -195,6 +215,7 @@ export function BoardColumn({
           {visibleCards.map((card) => (
             <CardItem
               key={card.id}
+              boardId={board.id}
               card={card}
               columnId={column.id}
               labels={board.labels}

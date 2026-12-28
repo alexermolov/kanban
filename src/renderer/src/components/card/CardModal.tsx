@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Check, Copy, Plus, Tags, Trash2, X } from 'lucide-react'
-import { PRIORITY_ORDER } from '@shared/constants'
+import { ACCENT_ELEMENT_COLORS, PRIORITY_ORDER } from '@shared/constants'
 import type { Card, Priority } from '@shared/types'
 import { newId } from '@shared/utils'
 import { useI18n } from '@renderer/i18n'
@@ -11,6 +11,7 @@ import { Button } from '@renderer/components/ui/Button'
 import { ConfirmDialog } from '@renderer/components/ui/ConfirmDialog'
 import { IconButton } from '@renderer/components/ui/IconButton'
 import { Modal } from '@renderer/components/ui/Modal'
+import { ColorSwatches } from '@renderer/components/board/ColorSwatches'
 import styles from './CardModal.module.css'
 
 interface CardModalProps {
@@ -129,7 +130,11 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
   return (
     <>
       <Modal open onClose={onClose} size="lg" hideHeader>
-        <div className={styles.top}>
+        <div
+          className={styles.top}
+          style={card.color ? ({ '--card-color': card.color } as CSSProperties) : undefined}
+          {...(card.color ? { 'data-card-color': '' } : {})}
+        >
           <textarea
             className={styles.titleInput}
             value={titleDraft}
@@ -277,6 +282,18 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
               >
                 {t('card.manageLabels')}
               </Button>
+            </section>
+
+            <section className={styles.sideSection}>
+              <h3 className={styles.sectionTitle}>{t('card.color')}</h3>
+              <ColorSwatches
+                colors={ACCENT_ELEMENT_COLORS}
+                selected={card.color}
+                noneLabel={t('card.colorNone')}
+                groupLabel={t('card.colorGroup')}
+                onSelect={(color) => updateCard(boardId, cardId, { color })}
+                onClose={() => {}}
+              />
             </section>
 
             <section className={styles.sideSection}>

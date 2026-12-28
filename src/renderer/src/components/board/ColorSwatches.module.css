@@ -1,0 +1,50 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 8px;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  color: #fff;
+  transition: transform var(--transition-fast);
+}
+
+.swatch:hover {
+  transform: scale(1.18);
+}
+
+.swatch:focus-visible {
+  outline: none;
+  box-shadow: var(--accent-ring);
+}
+
+.selected {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3.5px color-mix(in srgb, var(--text) 55%, transparent);
+}
+
+.none {
+  border: 1.5px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.none:hover {
+  border-color: var(--text-muted);
+}
+
+.none.selected {
+  border-style: solid;
+  border-color: var(--text-secondary);
+  color: var(--text);
+}

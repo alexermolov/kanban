@@ -40,7 +40,7 @@ import {
 } from './board-utils'
 
 type CardPatch = Partial<
-  Pick<Card, 'title' | 'description' | 'labelIds' | 'dueDate' | 'priority' | 'checklist'>
+  Pick<Card, 'title' | 'description' | 'labelIds' | 'dueDate' | 'priority' | 'color' | 'checklist'>
 >
 type LabelPatch = Partial<Pick<Label, 'name' | 'color'>>
 type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'color' | 'collapsed'>>
@@ -84,6 +84,7 @@ export interface AppStore {
 
   addColumn: (boardId: string, title: string) => string | null
   renameColumn: (boardId: string, columnId: string, title: string) => void
+  setColumnColor: (boardId: string, columnId: string, color: string | null) => void
   deleteColumn: (boardId: string, columnId: string) => void
   clearColumn: (boardId: string, columnId: string) => void
   setWipLimit: (boardId: string, columnId: string, limit: number | null) => void
@@ -348,6 +349,19 @@ export const useAppStore = create<AppStore>()((set, get) => {
       })
     },
 
+    setColumnColor: (boardId, columnId, color) => {
+      mutateBoard(boardId, (board) => {
+        const column = board.columns.find((item) => item.id === columnId)
+        if (!column || column.color === color) return board
+        return {
+          ...board,
+          columns: board.columns.map((item) =>
+            item.id === columnId ? { ...item, color } : item
+          )
+        }
+      })
+    },
+
     deleteColumn: (boardId, columnId) => {
       mutateBoard(boardId, (board) => {
         const column = board.columns.find((item) => item.id === columnId)
@@ -417,6 +431,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
         labelIds: [],
         dueDate: null,
         priority: 'none',
+        color: null,
         checklist: [],
         createdAt: now,
         updatedAt: now

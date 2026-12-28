@@ -77,6 +77,7 @@ function sanitizeCard(raw: unknown, id: string, seen: Set<string>, language: Lan
       : [],
     dueDate: sanitizeDueDate(raw.dueDate),
     priority: sanitizePriority(raw.priority),
+    color: sanitizeOptionalColor(raw.color),
     checklist: sanitizeChecklist(raw.checklist, seen),
     createdAt: str(raw.createdAt) || now,
     updatedAt: str(raw.updatedAt) || now
@@ -109,7 +110,7 @@ function sanitizeBoard(raw: unknown, language: Language): Board | null {
   const labelIdSet = new Set(labels.map((label) => label.id))
 
   // Raw columns keep references to raw card keys until cards are sanitized.
-  const rawColumns: { id: string; title: string; wipLimit: number | null; rawCardIds: string[] }[] = []
+  const rawColumns: { id: string; title: string; wipLimit: number | null; color: string | null; rawCardIds: string[] }[] = []
   if (Array.isArray(raw.columns)) {
     for (const entry of raw.columns) {
       if (!isRecord(entry)) continue
@@ -117,6 +118,7 @@ function sanitizeBoard(raw: unknown, language: Language): Board | null {
         id: uniqueId(optId(entry.id), seen),
         title: str(entry.title).trim() || translate(language, 'default.column'),
         wipLimit: sanitizeWipLimit(entry.wipLimit),
+        color: sanitizeOptionalColor(entry.color),
         rawCardIds: Array.isArray(entry.cardIds)
           ? entry.cardIds.filter((value): value is string => typeof value === 'string')
           : []
@@ -150,7 +152,13 @@ function sanitizeBoard(raw: unknown, language: Language): Board | null {
         cardIds.push(cardId)
       }
     }
-    return { id: rawColumn.id, title: rawColumn.title, cardIds, wipLimit: rawColumn.wipLimit }
+    return {
+      id: rawColumn.id,
+      title: rawColumn.title,
+      cardIds,
+      wipLimit: rawColumn.wipLimit,
+      color: rawColumn.color
+    }
   })
 
   // Cards that were not referenced by any column are attached to the first column
@@ -194,6 +202,11 @@ function sanitizeMindmapLayout(value: unknown): MindmapLayout {
 
 function sanitizeNodeColor(value: unknown): string | null {
   return typeof value === 'string' && HEX_COLOR.test(value) ? value.toLowerCase() : null
+}
+
+/** Optional hex color for cards and columns; invalid or missing values become `null`. */
+function sanitizeOptionalColor(value: unknown): string | null {
+  return sanitizeNodeColor(value)
 }
 
 /**

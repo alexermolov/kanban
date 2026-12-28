@@ -1,4 +1,5 @@
 .card {
+  position: relative;
   width: calc(var(--column-w) - 18px);
   padding: var(--card-pad-y) var(--card-pad-x);
   border: 1px solid var(--card-hover-border);
@@ -6,4 +7,20 @@
   background: var(--card-bg);
   box-shadow: var(--shadow-lg);
   cursor: grabbing;
+}
+
+.card[data-card-color] {
+  background: color-mix(in srgb, var(--card-color) 12%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--card-color) 38%, var(--card-border));
+}
+
+.card[data-card-color]::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--card-color);
 }

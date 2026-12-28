@@ -28,6 +28,27 @@
   cursor: grabbing;
 }
 
+/* Custom card color: tinted background, matching border and an accent bar. */
+.card[data-card-color] {
+  background: color-mix(in srgb, var(--card-color) 12%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--card-color) 38%, var(--card-border));
+}
+
+.card[data-card-color]:hover {
+  border-color: color-mix(in srgb, var(--card-color) 55%, var(--card-border));
+}
+
+.card[data-card-color]::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--card-color);
+}
+
 .dragging {
   opacity: 0.35;
   cursor: grabbing;

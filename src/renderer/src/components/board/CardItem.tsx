@@ -7,18 +7,22 @@ import {
 } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Copy, MoreHorizontal, SquarePen, Trash2 } from 'lucide-react'
+import { Copy, MoreHorizontal, Palette, SquarePen, Trash2 } from 'lucide-react'
+import { ACCENT_ELEMENT_COLORS } from '@shared/constants'
 import type { Card, Label } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
+import { useAppStore } from '@renderer/store/store'
 import { IconButton } from '@renderer/components/ui/IconButton'
 import { Menu } from '@renderer/components/ui/Menu'
+import { ColorSwatches } from './ColorSwatches'
 import { CardContent } from './CardContent'
 import styles from './CardItem.module.css'
 
 const SORT_TRANSITION = { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
 
 interface CardItemProps {
+  boardId: string
   card: Card
   columnId: string
   labels: Label[]
@@ -29,6 +33,7 @@ interface CardItemProps {
 }
 
 export function CardItem({
+  boardId,
   card,
   columnId,
   labels,
@@ -38,6 +43,7 @@ export function CardItem({
   onRequestDelete
 }: CardItemProps) {
   const { t } = useI18n()
+  const updateCard = useAppStore((state) => state.updateCard)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.id,
     data: { type: 'card', columnId },
@@ -48,7 +54,8 @@ export function CardItem({
 
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
-    transition: transition ?? undefined
+    transition: transition ?? undefined,
+    ...(card.color ? { '--card-color': card.color } : {})
   }
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -83,6 +90,7 @@ export function CardItem({
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       className={cx(styles.card, isDragging && styles.dragging, dragDisabled && styles.noDrag)}
+      {...(card.color ? { 'data-card-color': '' } : {})}
     >
       <CardContent card={card} labels={labels} />
       <div className={styles.menu}>
@@ -93,6 +101,27 @@ export function CardItem({
               label: t('card.open'),
               icon: <SquarePen size={15} />,
               onSelect: () => onOpen(card.id)
+            },
+            {
+              key: 'color',
+              label: t('card.color'),
+              icon: <Palette size={15} />,
+              render: ({ close }) => (
+                <ColorSwatches
+                  colors={ACCENT_ELEMENT_COLORS}
+                  selected={card.color}
+                  noneLabel={t('card.colorNone')}
+                  groupLabel={t('card.colorGroup')}
+                  onSelect={(color) => updateCard(boardId, card.id, { color })}
+                  onClose={close}
+                />
+              )
+            },
+            {
+              key: 'clearColor',
+              label: t('card.colorNone'),
+              hidden: card.color === null,
+              onSelect: () => updateCard(boardId, card.id, { color: null })
             },
             {
               key: 'duplicate',

@@ -4,6 +4,17 @@
   margin-bottom: 14px;
 }
 
+.top[data-card-color] {
+  margin: -2px -24px 14px;
+  padding: 20px 24px 14px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--card-color) 16%, transparent),
+    transparent
+  );
+  box-shadow: inset 0 3px 0 0 var(--card-color);
+}
+
 .titleInput {
   display: block;
   width: 100%;

@@ -17,8 +17,12 @@ export interface MenuItem {
   icon?: ReactNode
   danger?: boolean
   disabled?: boolean
+  /** Hide the item completely (e.g. show only when relevant). */
+  hidden?: boolean
   separatorBefore?: boolean
-  onSelect: () => void
+  /** Render a custom element (e.g. a color picker) instead of the default row. */
+  render?: (helpers: { close: () => void }) => ReactNode
+  onSelect?: () => void
 }
 
 interface MenuTriggerProps {
@@ -39,6 +43,8 @@ export function Menu({ items, trigger, align = 'end', className }: MenuProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+
+  const visibleItems = items.filter((item) => !item.hidden)
 
   useLayoutEffect(() => {
     if (!open) return
@@ -110,22 +116,26 @@ export function Menu({ items, trigger, align = 'end', className }: MenuProps) {
             role="menu"
             style={{ top: -9999, left: -9999 }}
           >
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <Fragment key={item.key}>
                 {item.separatorBefore && <div className={styles.separator} role="separator" />}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  className={cx(styles.item, item.danger && styles.danger)}
-                  onClick={() => {
-                    setOpen(false)
-                    item.onSelect()
-                  }}
-                >
-                  {item.icon && <span className={styles.itemIcon}>{item.icon}</span>}
-                  <span className={styles.itemLabel}>{item.label}</span>
-                </button>
+                {item.render ? (
+                  <div className={styles.customItem}>{item.render({ close: () => setOpen(false) })}</div>
+                ) : (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={item.disabled}
+                    className={cx(styles.item, item.danger && styles.danger)}
+                    onClick={() => {
+                      setOpen(false)
+                      item.onSelect?.()
+                    }}
+                  >
+                    {item.icon && <span className={styles.itemIcon}>{item.icon}</span>}
+                    <span className={styles.itemLabel}>{item.label}</span>
+                  </button>
+                )}
               </Fragment>
             ))}
           </div>,

@@ -24,6 +24,8 @@ export interface Card {
   /** Local date in `YYYY-MM-DD` format, or `null` when no due date is set. */
   dueDate: string | null
   priority: Priority
+  /** Hex accent color of the card, or `null` to inherit the default card style. */
+  color: string | null
   checklist: ChecklistItem[]
   createdAt: string
   updatedAt: string
@@ -35,6 +37,8 @@ export interface Column {
   cardIds: string[]
   /** Maximum number of cards allowed in the column, or `null` for unlimited. */
   wipLimit: number | null
+  /** Hex accent color of the column header strip, or `null` for the default style. */
+  color: string | null
 }
 
 export interface Board {

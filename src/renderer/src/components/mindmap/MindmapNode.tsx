@@ -9,7 +9,7 @@ import { Check, Minus } from 'lucide-react'
 import type { MindmapNode as MindmapNodeModel } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
-import { nodeSpecForDepth, type PositionedNode } from '@renderer/lib/mindmap-layout'
+import { nodeSpecForDepth, nodeTextLines, type PositionedNode } from '@renderer/lib/mindmap-layout'
 import styles from './MindmapNode.module.css'
 
 interface MindmapNodeProps {
@@ -80,6 +80,11 @@ export function MindmapNode({
     node.done && styles.done
   )
 
+  // Render the lines the layout already computed so the DOM never re-wraps
+  // text on its own (CSS wrapping would split words mid-way). `nodeTextLines`
+  // is cached at module level and cleared when web fonts finish loading.
+  const lines = nodeTextLines(node.text, positioned.depth)
+
   const handleEditorKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
@@ -123,7 +128,15 @@ export function MindmapNode({
           onBlur={() => onFinishEdit(true)}
         />
       ) : (
-        <span className={styles.text}>{node.text}</span>
+        <span className={styles.text}>
+          {lines.map((line, index) => (
+            // `white-space: pre` keeps lines exactly as wrapped; an empty line
+            // still needs a glyph so the row keeps its height.
+            <span key={index} className={styles.line}>
+              {line === '' ? '\u00a0' : line}
+            </span>
+          ))}
+        </span>
       )}
 
       {positioned.hasChildren && !isEditing && (

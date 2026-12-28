@@ -1,7 +1,7 @@
 import { MINDMAP_COLORS } from '@shared/constants'
 import { findParentId } from '@shared/mindmap-tree'
 import type { Mindmap, MindmapSide } from '@shared/types'
-import { measureTextLines } from './text-measure'
+import { measureTextLines, wrapTextLines } from './text-measure'
 
 export type LayoutSide = MindmapSide | 'center'
 
@@ -51,6 +51,9 @@ const NODE_SPECS: readonly NodeSpec[] = [
 
 const FONT_FAMILY =
   '"Inter Variable", Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif'
+
+/** Wrapping is word-based everywhere: nodes only break at spaces. */
+export const NODE_WRAP_OPTIONS = { breakLongWords: false } as const
 
 const SIBLING_GAP = 14
 const H_GAP_ROOT = 68
@@ -105,10 +108,12 @@ interface MeasuredSize {
 }
 
 const measureCache = new Map<string, MeasuredSize>()
+const linesCache = new Map<string, string[]>()
 
 /** Drops cached text sizes, e.g. after web fonts have finished loading. */
 export function clearMindmapMeasureCache(): void {
   measureCache.clear()
+  linesCache.clear()
 }
 
 function measureNode(text: string, depth: number): MeasuredSize {
@@ -118,7 +123,7 @@ function measureNode(text: string, depth: number): MeasuredSize {
   const cached = measureCache.get(key)
   if (cached) return cached
 
-  const metrics = measureTextLines(text || ' ', nodeFontCss(spec), spec.maxTextWidth)
+  const metrics = measureTextLines(text || ' ', nodeFontCss(spec), spec.maxTextWidth, NODE_WRAP_OPTIONS)
   const width = Math.max(spec.minWidth, Math.ceil(metrics.maxLineWidth) + 2 + spec.paddingX * 2)
   const height = metrics.lineCount * spec.lineHeight + spec.paddingY * 2
   const size: MeasuredSize = { width, height }
@@ -128,6 +133,23 @@ function measureNode(text: string, depth: number): MeasuredSize {
 
 function round(value: number): number {
   return Math.round(value * 100) / 100
+}
+
+/**
+ * Visual lines of a node's text, wrapped by the same rules used to measure it.
+ * Rendering these lines keeps the DOM in sync with the layout: words are never
+ * split mid-way, so no single letters end up on their own line.
+ */
+export function nodeTextLines(text: string, depth: number): string[] {
+  const spec = nodeSpecForDepth(depth)
+  const tier = Math.min(depth, NODE_SPECS.length - 1)
+  const key = `${tier}\u0000${text}`
+  const cached = linesCache.get(key)
+  if (cached) return cached
+
+  const lines = wrapTextLines(text || ' ', nodeFontCss(spec), spec.maxTextWidth, NODE_WRAP_OPTIONS)
+  linesCache.set(key, lines)
+  return lines
 }
 
 const EMPTY_LAYOUT: CompiledLayout = {

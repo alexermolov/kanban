@@ -2,11 +2,10 @@ import type { Mindmap } from '@shared/types'
 import {
   ROOT_ACCENT_COLOR,
   compileMindmapLayout,
-  nodeFontCss,
   nodeSpecForDepth,
+  nodeTextLines,
   type PositionedNode
 } from './mindmap-layout'
-import { wrapTextLines } from './text-measure'
 
 export interface MindmapExportOptions {
   theme: 'light' | 'dark'
@@ -152,7 +151,7 @@ function renderNode(
     .filter(Boolean)
     .join(' ')
 
-  const lines = wrapTextLines(text || ' ', nodeFontCss(spec), spec.maxTextWidth)
+  const lines = nodeTextLines(text, node.depth)
   const lineHeight = spec.lineHeight
   const blockHeight = lines.length * lineHeight
   const blockTop = node.y + (node.height - blockHeight) / 2

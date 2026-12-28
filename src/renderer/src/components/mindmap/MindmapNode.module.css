@@ -110,11 +110,19 @@
 }
 
 .text {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
   overflow: hidden;
+}
+
+/* Lines are pre-wrapped by the layout (word by word), so the browser must
+   never break them again — that is what split words into single letters. */
+.line {
+  display: block;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .editor {
@@ -133,8 +141,11 @@
   text-align: inherit;
   resize: none;
   overflow: hidden;
+  /* The editor wraps on its own while typing; keep it word-based so it never
+     splits a word mid-way. */
   white-space: pre-wrap;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
   outline: none;
   user-select: text;
   cursor: text;

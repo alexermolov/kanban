@@ -141,20 +141,22 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
           style={card.color ? ({ '--card-color': card.color } as CSSProperties) : undefined}
           {...(card.color ? { 'data-card-color': '' } : {})}
         >
-          <textarea
-            className={styles.titleInput}
-            value={titleDraft}
-            data-autofocus
-            rows={1}
-            placeholder={t('card.titlePlaceholder')}
-            aria-label={t('card.titleLabel')}
-            onChange={(event) => setTitleDraft(event.target.value)}
-            onBlur={commitTitle}
-            onKeyDown={handleTitleKeyDown}
-          />
-          <IconButton label={t('common.close')} className={styles.closeButton} onClick={onClose}>
-            <X size={18} />
-          </IconButton>
+          <div className={styles.titleRow}>
+            <textarea
+              className={styles.titleInput}
+              value={titleDraft}
+              data-autofocus
+              rows={1}
+              placeholder={t('card.titlePlaceholder')}
+              aria-label={t('card.titleLabel')}
+              onChange={(event) => setTitleDraft(event.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={handleTitleKeyDown}
+            />
+            <IconButton label={t('common.close')} className={styles.closeButton} onClick={onClose}>
+              <X size={18} />
+            </IconButton>
+          </div>
           <span className={styles.subtitle}>
             {column ? t('card.inColumn', { title: column.title }) : t('card.subtitleFallback')}
           </span>

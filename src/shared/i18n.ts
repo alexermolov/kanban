@@ -33,6 +33,9 @@ const ru = {
   'sidebar.noBoards': 'Досок пока нет. Создайте первую!',
   'sidebar.newBoard': 'Новая доска',
   'sidebar.localOnly': 'Данные хранятся локально',
+  'sidebar.syncConfigured': 'Синхронизация с {provider} настроена, но ещё не выполнялась',
+  'sidebar.lastSyncPush': 'Последняя отправка в {provider}: {time}',
+  'sidebar.lastSyncPull': 'Последнее получение из {provider}: {time}',
 
   // Board
   'board.titlePlaceholder': 'Название доски',
@@ -536,6 +539,9 @@ const en: Record<TranslationKey, string> = {
   'sidebar.noBoards': 'No boards yet. Create the first one!',
   'sidebar.newBoard': 'New board',
   'sidebar.localOnly': 'Data is stored locally',
+  'sidebar.syncConfigured': '{provider} sync configured but never run',
+  'sidebar.lastSyncPush': 'Last push to {provider}: {time}',
+  'sidebar.lastSyncPull': 'Last pull from {provider}: {time}',
 
   // Board
   'board.titlePlaceholder': 'Board name',

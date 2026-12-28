@@ -1,8 +1,11 @@
-import { Network, Plus, ShieldCheck, SquareKanban } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Cloud, CloudOff, Network, Plus, SquareKanban } from 'lucide-react'
 import type { Board, Mindmap } from '@shared/types'
+import type { SyncConfig } from '@shared/ipc'
 import { cx } from '@renderer/lib/cx'
 import { useI18n } from '@renderer/i18n'
 import { useAppStore } from '@renderer/store/store'
+import { SYNC_CONFIG_CHANGED_EVENT } from '@renderer/lib/sync-events'
 import { Button } from '@renderer/components/ui/Button'
 import styles from './Sidebar.module.css'
 
@@ -43,7 +46,7 @@ function MindmapListItem({ mindmap, active }: { mindmap: Mindmap; active: boolea
 }
 
 export function Sidebar() {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const mode = useAppStore((state) => state.mode)
   const boards = useAppStore((state) => state.boards)
   const activeBoardId = useAppStore((state) => state.activeBoardId)
@@ -51,6 +54,59 @@ export function Sidebar() {
   const mindmaps = useAppStore((state) => state.mindmaps)
   const activeMindmapId = useAppStore((state) => state.activeMindmapId)
   const createMindmap = useAppStore((state) => state.createMindmap)
+
+  const [syncConfig, setSyncConfig] = useState<SyncConfig | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void window.api
+      .getSyncConfig()
+      .then((config) => {
+        if (!cancelled) setSyncConfig(config)
+      })
+      .catch((error: unknown) => {
+        console.error('[sidebar] failed to load sync config', error)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    const refresh = (): void => {
+      void window.api
+        .getSyncConfig()
+        .then((config) => setSyncConfig(config))
+        .catch((error: unknown) => {
+          console.error('[sidebar] failed to refresh sync config', error)
+        })
+    }
+    window.addEventListener(SYNC_CONFIG_CHANGED_EVENT, refresh)
+    return () => window.removeEventListener(SYNC_CONFIG_CHANGED_EVENT, refresh)
+  }, [])
+
+  const activeProviderConfig =
+    syncConfig === null ? null : syncConfig.provider === 'github' ? syncConfig.github : syncConfig.gitlab
+
+  const providerLabel =
+    syncConfig === null ? '' : syncConfig.provider === 'github' ? t('sync.providerGithub') : t('sync.providerGitlab')
+
+  const syncStatus =
+    activeProviderConfig?.hasToken
+      ? activeProviderConfig.lastSyncAt
+        ? t(
+            activeProviderConfig.lastSyncDirection === 'pull'
+              ? 'sidebar.lastSyncPull'
+              : 'sidebar.lastSyncPush',
+            {
+              provider: providerLabel,
+              time: new Date(activeProviderConfig.lastSyncAt).toLocaleString(
+                language === 'ru' ? 'ru-RU' : 'en-US'
+              )
+            }
+          )
+        : t('sidebar.syncConfigured', { provider: providerLabel })
+      : t('sidebar.localOnly')
 
   const isMindmapMode = mode === 'mindmap'
 
@@ -109,8 +165,8 @@ export function Sidebar() {
 
       <div className={styles.spacer} />
       <div className={styles.footer}>
-        <ShieldCheck size={14} />
-        <span>{t('sidebar.localOnly')}</span>
+        {activeProviderConfig?.hasToken ? <Cloud size={14} /> : <CloudOff size={14} />}
+        <span>{syncStatus}</span>
       </div>
     </aside>
   )

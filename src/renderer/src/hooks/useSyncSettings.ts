@@ -172,6 +172,7 @@ export function useSyncSettings({
       await saveSyncConfig()
       const updated = await window.api.configureSync({ provider })
       applySyncConfig(updated)
+      notifySyncConfigChanged()
     } catch (error) {
       setSyncMessage({
         kind: 'error',
@@ -284,6 +285,7 @@ export function useSyncSettings({
         refreshed = null
       }
       if (refreshed) applySyncConfig(refreshed)
+      notifySyncConfigChanged()
       setSyncMessage({
         kind: 'success',
         text: t('sync.pushSuccess', {
@@ -345,6 +347,7 @@ export function useSyncSettings({
         refreshed = null
       }
       if (refreshed) applySyncConfig(refreshed)
+      notifySyncConfigChanged()
       onRequestImport(parsed)
     } catch (error) {
       setSyncMessage({

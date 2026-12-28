@@ -6,6 +6,7 @@ import { Sidebar } from '@renderer/components/layout/Sidebar'
 import { Titlebar } from '@renderer/components/layout/Titlebar'
 import { SettingsModal } from '@renderer/components/settings/SettingsModal'
 import { useAppHotkeys } from '@renderer/hooks/useHotkeys'
+import { useAutoSync } from '@renderer/hooks/useAutoSync'
 import { useTheme } from '@renderer/hooks/useTheme'
 import { useI18n } from '@renderer/i18n'
 import { useAppStore } from '@renderer/store/store'
@@ -19,6 +20,7 @@ export function App() {
 
   useTheme()
   useAppHotkeys()
+  useAutoSync()
 
   if (!hydrated) {
     return (

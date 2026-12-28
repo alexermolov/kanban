@@ -10,6 +10,7 @@ import {
   Palette,
   ShieldCheck,
   Sun,
+  Trash2,
   Upload
 } from 'lucide-react'
 import {
@@ -26,6 +27,7 @@ import { formatDateKey } from '@shared/utils'
 import { parseImportedState } from '@shared/validation'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
+import { notifySyncConfigChanged, SYNC_CONFIG_CHANGED_EVENT } from '@renderer/lib/sync-events'
 import { useResolvedTheme } from '@renderer/hooks/useResolvedTheme'
 import { useAppStore } from '@renderer/store/store'
 import { Button } from '@renderer/components/ui/Button'
@@ -73,6 +75,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [syncToken, setSyncToken] = useState('')
   const [syncTargetId, setSyncTargetId] = useState('')
   const [syncBaseUrl, setSyncBaseUrl] = useState('')
+  const [syncInterval, setSyncInterval] = useState('')
   const [syncMessage, setSyncMessage] = useState<StatusMessage | null>(null)
   const [confirmPush, setConfirmPush] = useState(false)
 
@@ -86,6 +89,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       setSyncToken('')
       setSyncTargetId('')
       setSyncBaseUrl('')
+      setSyncInterval('')
       setSyncMessage(null)
       setConfirmPush(false)
     }
@@ -96,6 +100,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     const providerConfig = config.provider === 'github' ? config.github : config.gitlab
     setSyncTargetId(providerConfig.targetId)
     setSyncBaseUrl(config.provider === 'gitlab' ? config.gitlab.baseUrl : '')
+    setSyncInterval(String(config.autoSync.intervalMinutes))
     setSyncToken('')
   }
 
@@ -114,6 +119,20 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     return () => {
       cancelled = true
     }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const refresh = (): void => {
+      void window.api
+        .getSyncConfig()
+        .then((config) => setSyncConfig(config))
+        .catch((error: unknown) => {
+          console.error('[settings] failed to refresh sync config', error)
+        })
+    }
+    window.addEventListener(SYNC_CONFIG_CHANGED_EVENT, refresh)
+    return () => window.removeEventListener(SYNC_CONFIG_CHANGED_EVENT, refresh)
   }, [open])
 
   const handleExport = async (selection: ExportSelection) => {
@@ -200,6 +219,70 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       await saveSyncConfig()
       const updated = await window.api.configureSync({ provider })
       applySyncConfig(updated)
+    } catch (error) {
+      setSyncMessage({
+        kind: 'error',
+        text: error instanceof Error ? error.message : t('sync.errorUnknown')
+      })
+    }
+  }
+
+  const handleClearToken = async () => {
+    setSyncMessage(null)
+    try {
+      const updated = await window.api.configureSync({ token: null })
+      setSyncConfig(updated)
+      setSyncToken('')
+      notifySyncConfigChanged()
+    } catch (error) {
+      setSyncMessage({
+        kind: 'error',
+        text: error instanceof Error ? error.message : t('sync.errorUnknown')
+      })
+    }
+  }
+
+  const handleClearTarget = async () => {
+    setSyncMessage(null)
+    try {
+      const updated = await window.api.configureSync({ targetId: '' })
+      setSyncConfig(updated)
+      setSyncTargetId('')
+      notifySyncConfigChanged()
+    } catch (error) {
+      setSyncMessage({
+        kind: 'error',
+        text: error instanceof Error ? error.message : t('sync.errorUnknown')
+      })
+    }
+  }
+
+  const handleAutoSyncToggle = async (enabled: boolean) => {
+    setSyncMessage(null)
+    try {
+      const updated = await window.api.configureSync({ autoSync: { enabled } })
+      setSyncConfig(updated)
+      notifySyncConfigChanged()
+    } catch (error) {
+      setSyncMessage({
+        kind: 'error',
+        text: error instanceof Error ? error.message : t('sync.errorUnknown')
+      })
+    }
+  }
+
+  const commitAutoSyncInterval = async () => {
+    const trimmed = syncInterval.trim()
+    const parsed = Number(trimmed)
+    if (!trimmed || !Number.isFinite(parsed)) {
+      setSyncInterval(String(syncConfig?.autoSync.intervalMinutes ?? 15))
+      return
+    }
+    try {
+      const updated = await window.api.configureSync({ autoSync: { intervalMinutes: parsed } })
+      setSyncConfig(updated)
+      setSyncInterval(String(updated.autoSync.intervalMinutes))
+      notifySyncConfigChanged()
     } catch (error) {
       setSyncMessage({
         kind: 'error',
@@ -657,6 +740,33 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             </p>
           </div>
 
+          {(activeSyncConfig?.hasToken || activeSyncConfig?.targetId) && (
+            <div className={styles.dataActions}>
+              {activeSyncConfig?.hasToken && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 size={14} />}
+                  disabled={busy !== null}
+                  onClick={() => void handleClearToken()}
+                >
+                  {t('sync.clearToken')}
+                </Button>
+              )}
+              {activeSyncConfig?.targetId && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 size={14} />}
+                  disabled={busy !== null}
+                  onClick={() => void handleClearTarget()}
+                >
+                  {t('sync.clearTarget')}
+                </Button>
+              )}
+            </div>
+          )}
+
           <div className={styles.dataActions}>
             <Button
               variant="secondary"
@@ -687,6 +797,41 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               {syncMessage.text}
             </p>
           )}
+
+          <div className={cx(styles.toggleRow, styles.autoSyncRow)}>
+            <div className={styles.toggleText}>
+              <span className={styles.rowTitle}>{t('sync.autoSync')}</span>
+              <span className={styles.rowHint}>{t('sync.autoSyncHint')}</span>
+            </div>
+            <Toggle
+              checked={syncConfig?.autoSync.enabled ?? false}
+              onChange={(checked) => void handleAutoSyncToggle(checked)}
+              label={t('sync.autoSync')}
+              disabled={busy !== null || syncConfig === null}
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.fieldLabel} htmlFor="sync-interval">
+              {t('sync.autoSyncInterval')}
+            </label>
+            <input
+              id="sync-interval"
+              className={styles.input}
+              type="number"
+              min={1}
+              max={1440}
+              step={1}
+              value={syncInterval}
+              disabled={!syncConfig?.autoSync.enabled || busy !== null}
+              onChange={(event) => setSyncInterval(event.target.value)}
+              onBlur={() => void commitAutoSyncInterval()}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur()
+              }}
+            />
+            <p className={styles.hintCompact}>{t('sync.autoSyncIntervalHint')}</p>
+          </div>
         </section>
 
         <section className={cx(styles.section, styles.lastSection)}>

@@ -279,6 +279,14 @@ const ru = {
   'sync.gitlabUrlHint': 'Адрес сервера GitLab. Для gitlab.com оставьте значение по умолчанию.',
   'sync.push': 'Отправить в облако',
   'sync.pull': 'Загрузить из облака',
+  'sync.clearToken': 'Очистить токен',
+  'sync.clearTarget': 'Очистить ID',
+  'sync.autoSync': 'Автосинхронизация',
+  'sync.autoSyncHint':
+    'Периодически отправлять текущие данные в выбранный сервис. Загрузка из облака остаётся ручной.',
+  'sync.autoSyncInterval': 'Интервал автосинхронизации, минут',
+  'sync.autoSyncIntervalHint':
+    'От 1 до 1440 минут. Изменение сохраняется при потере фокуса.',
   'sync.pushSuccess': 'Данные отправлены в {provider}{url}.',
   'sync.lastSync': 'Последняя синхронизация: {time}',
   'sync.neverSynced': 'Синхронизация ещё не выполнялась.',
@@ -718,6 +726,13 @@ const en: Record<TranslationKey, string> = {
   'sync.gitlabUrlHint': 'GitLab server URL. Leave the default for gitlab.com.',
   'sync.push': 'Upload to cloud',
   'sync.pull': 'Download from cloud',
+  'sync.clearToken': 'Clear token',
+  'sync.clearTarget': 'Clear ID',
+  'sync.autoSync': 'Auto-sync',
+  'sync.autoSyncHint':
+    'Periodically upload the current data to the selected service. Downloading from the cloud stays manual.',
+  'sync.autoSyncInterval': 'Auto-sync interval, minutes',
+  'sync.autoSyncIntervalHint': 'From 1 to 1440 minutes. The change is saved when the field loses focus.',
   'sync.pushSuccess': 'Data uploaded to {provider}{url}.',
   'sync.lastSync': 'Last sync: {time}',
   'sync.neverSynced': 'No sync has been performed yet.',

@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { app, safeStorage } from 'electron'
 import type {
+  SyncAutoSyncConfig,
   SyncConfig,
   SyncConfigureInput,
   SyncErrorCode,
@@ -19,6 +20,9 @@ const DEFAULT_FILE_NAME = 'kanban-desktop.json'
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 const CONFIG_FILE_NAME = 'sync-config.json'
 const LEGACY_CONFIG_FILE_NAME = 'github-sync.json'
+const DEFAULT_AUTO_SYNC_INTERVAL_MINUTES = 15
+const MIN_AUTO_SYNC_INTERVAL_MINUTES = 1
+const MAX_AUTO_SYNC_INTERVAL_MINUTES = 1440
 
 type SyncDirection = 'push' | 'pull'
 
@@ -38,6 +42,7 @@ interface StoredConfig {
   provider: SyncProvider
   github: StoredProviderConfig
   gitlab: StoredGitLabConfig
+  autoSync: SyncAutoSyncConfig
 }
 
 interface PushOutcome {
@@ -150,11 +155,34 @@ function defaultProviderConfig(): StoredProviderConfig {
   }
 }
 
+function defaultAutoSyncConfig(): SyncAutoSyncConfig {
+  return { enabled: false, intervalMinutes: DEFAULT_AUTO_SYNC_INTERVAL_MINUTES }
+}
+
+function normalizeIntervalMinutes(value: unknown): number {
+  const num =
+    typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN
+  if (!Number.isFinite(num)) return DEFAULT_AUTO_SYNC_INTERVAL_MINUTES
+  const rounded = Math.round(num)
+  if (rounded < MIN_AUTO_SYNC_INTERVAL_MINUTES) return MIN_AUTO_SYNC_INTERVAL_MINUTES
+  if (rounded > MAX_AUTO_SYNC_INTERVAL_MINUTES) return MAX_AUTO_SYNC_INTERVAL_MINUTES
+  return rounded
+}
+
+function sanitizeAutoSyncConfig(raw: unknown): SyncAutoSyncConfig {
+  if (!isRecord(raw)) return defaultAutoSyncConfig()
+  return {
+    enabled: raw.enabled === true,
+    intervalMinutes: normalizeIntervalMinutes(raw.intervalMinutes)
+  }
+}
+
 function defaultConfig(): StoredConfig {
   return {
     provider: 'github',
     github: defaultProviderConfig(),
-    gitlab: { ...defaultProviderConfig(), baseUrl: DEFAULT_GITLAB_BASE_URL }
+    gitlab: { ...defaultProviderConfig(), baseUrl: DEFAULT_GITLAB_BASE_URL },
+    autoSync: defaultAutoSyncConfig()
   }
 }
 
@@ -182,7 +210,8 @@ function sanitizeStoredConfig(raw: unknown): StoredConfig {
   return {
     provider,
     github,
-    gitlab: { ...gitlabBase, baseUrl }
+    gitlab: { ...gitlabBase, baseUrl },
+    autoSync: sanitizeAutoSyncConfig(raw.autoSync)
   }
 }
 
@@ -215,7 +244,8 @@ function toPublicConfig(config: StoredConfig): SyncConfig {
   return {
     provider: config.provider,
     github: toPublicProvider(config.github),
-    gitlab: { ...toPublicProvider(config.gitlab), baseUrl: config.gitlab.baseUrl }
+    gitlab: { ...toPublicProvider(config.gitlab), baseUrl: config.gitlab.baseUrl },
+    autoSync: config.autoSync
   }
 }
 
@@ -602,6 +632,14 @@ export class SyncService {
     }
     if (provider === 'gitlab' && typeof input.baseUrl === 'string') {
       config.gitlab.baseUrl = normalizeBaseUrl(input.baseUrl)
+    }
+    if (input.autoSync) {
+      if (typeof input.autoSync.enabled === 'boolean') {
+        config.autoSync.enabled = input.autoSync.enabled
+      }
+      if (input.autoSync.intervalMinutes !== undefined) {
+        config.autoSync.intervalMinutes = normalizeIntervalMinutes(input.autoSync.intervalMinutes)
+      }
     }
     await this.saveConfig(config)
     return toPublicConfig(config)

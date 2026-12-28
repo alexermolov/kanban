@@ -61,10 +61,21 @@ export interface GitLabProviderConfig extends SyncProviderConfig {
   baseUrl: string
 }
 
+export interface SyncAutoSyncConfig {
+  enabled: boolean
+  intervalMinutes: number
+}
+
 export interface SyncConfig {
   provider: SyncProvider
   github: SyncProviderConfig
   gitlab: GitLabProviderConfig
+  autoSync: SyncAutoSyncConfig
+}
+
+export interface SyncAutoSyncInput {
+  enabled?: boolean
+  intervalMinutes?: number
 }
 
 export interface SyncConfigureInput {
@@ -76,6 +87,7 @@ export interface SyncConfigureInput {
   fileName?: string
   /** GitLab server URL; ignored for GitHub. */
   baseUrl?: string
+  autoSync?: SyncAutoSyncInput
 }
 
 export interface SyncPushResult {

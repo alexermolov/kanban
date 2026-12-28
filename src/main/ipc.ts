@@ -5,6 +5,7 @@ import {
   IPC,
   type ExportResult,
   type ImportResult,
+  type SyncAutoSyncInput,
   type SyncConfigureInput,
   type SyncPullResult,
   type SyncPushResult
@@ -128,6 +129,19 @@ export function registerIpcHandlers({ repository, syncService, getWindow }: IpcD
     if (typeof input.targetId === 'string') cleaned.targetId = input.targetId
     if (typeof input.fileName === 'string') cleaned.fileName = input.fileName
     if (typeof input.baseUrl === 'string') cleaned.baseUrl = input.baseUrl
+    if (isRecord(input.autoSync)) {
+      const autoSync: SyncAutoSyncInput = {}
+      if (typeof input.autoSync.enabled === 'boolean') autoSync.enabled = input.autoSync.enabled
+      if (
+        typeof input.autoSync.intervalMinutes === 'number' &&
+        Number.isFinite(input.autoSync.intervalMinutes)
+      ) {
+        autoSync.intervalMinutes = input.autoSync.intervalMinutes
+      }
+      if (autoSync.enabled !== undefined || autoSync.intervalMinutes !== undefined) {
+        cleaned.autoSync = autoSync
+      }
+    }
     return syncService.configure(cleaned)
   })
 

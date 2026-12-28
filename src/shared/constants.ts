@@ -85,33 +85,33 @@ export const BOARD_BACKGROUNDS: readonly BoardBackgroundDef[] = [
     light:
       'radial-gradient(1100px 640px at 6% -14%, rgba(99, 102, 241, 0.34), transparent 60%), radial-gradient(900px 560px at 102% -2%, rgba(14, 165, 233, 0.28), transparent 56%), radial-gradient(1000px 700px at 55% 118%, rgba(168, 85, 247, 0.22), transparent 62%)',
     dark:
-      'radial-gradient(1100px 640px at 6% -14%, rgba(99, 102, 241, 0.42), transparent 60%), radial-gradient(900px 560px at 102% -2%, rgba(14, 165, 233, 0.34), transparent 56%), radial-gradient(1000px 700px at 55% 118%, rgba(168, 85, 247, 0.28), transparent 62%)'
+      'radial-gradient(1100px 640px at 6% -14%, rgba(99, 102, 241, 0.72), transparent 62%), radial-gradient(900px 560px at 102% -2%, rgba(14, 165, 233, 0.6), transparent 58%), radial-gradient(1000px 700px at 55% 118%, rgba(168, 85, 247, 0.52), transparent 64%)'
   },
   {
     id: 'sunset',
     light:
       'radial-gradient(1100px 640px at -2% -4%, rgba(236, 72, 153, 0.3), transparent 58%), radial-gradient(950px 600px at 102% 6%, rgba(249, 115, 22, 0.28), transparent 58%), radial-gradient(900px 620px at 50% 116%, rgba(234, 179, 8, 0.18), transparent 60%)',
     dark:
-      'radial-gradient(1100px 640px at -2% -4%, rgba(236, 72, 153, 0.38), transparent 58%), radial-gradient(950px 600px at 102% 6%, rgba(249, 115, 22, 0.32), transparent 58%), radial-gradient(900px 620px at 50% 116%, rgba(234, 179, 8, 0.2), transparent 60%)'
+      'radial-gradient(1100px 640px at -2% -4%, rgba(236, 72, 153, 0.68), transparent 60%), radial-gradient(950px 600px at 102% 6%, rgba(249, 115, 22, 0.6), transparent 60%), radial-gradient(900px 620px at 50% 116%, rgba(234, 179, 8, 0.42), transparent 62%)'
   },
   {
     id: 'ocean',
     light:
       'linear-gradient(160deg, #d3e9ff 0%, #e9f1fa 46%, #d2f1ec 100%), radial-gradient(900px 560px at 100% 108%, rgba(14, 165, 233, 0.22), transparent 60%)',
     dark:
-      'linear-gradient(160deg, #16233a 0%, #1b1e24 55%, #14262a 100%), radial-gradient(900px 560px at 100% 108%, rgba(14, 165, 233, 0.26), transparent 60%)'
+      'linear-gradient(160deg, #12263f 0%, #1a2230 55%, #102e33 100%), radial-gradient(900px 560px at 100% 108%, rgba(14, 165, 233, 0.5), transparent 62%)'
   },
   {
     id: 'forest',
     light:
       'linear-gradient(160deg, #d9f0e0 0%, #eaf2ec 50%, #e4eecf 100%), radial-gradient(900px 560px at 0% 108%, rgba(34, 197, 94, 0.2), transparent 60%)',
     dark:
-      'linear-gradient(160deg, #15241b 0%, #1b1e24 55%, #182216 100%), radial-gradient(900px 560px at 0% 108%, rgba(34, 197, 94, 0.22), transparent 60%)'
+      'linear-gradient(160deg, #12291b 0%, #1a2520 55%, #173013 100%), radial-gradient(900px 560px at 0% 108%, rgba(34, 197, 94, 0.48), transparent 62%)'
   },
   {
     id: 'mono',
     light: 'linear-gradient(160deg, #e2e5ec 0%, #f4f5f8 100%)',
-    dark: 'linear-gradient(160deg, #23262d 0%, #1b1e24 100%)'
+    dark: 'linear-gradient(160deg, #343a48 0%, #1b1e24 100%)'
   }
 ]
 

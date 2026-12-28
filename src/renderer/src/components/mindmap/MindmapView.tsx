@@ -271,6 +271,15 @@ export function MindmapView() {
     }
   }
 
+  const toggleDone = (nodeId: string) => {
+    const map = mindmap
+    if (!map) return
+    const node = map.nodes[nodeId]
+    if (!node) return
+    if (editSessionRef.current) finishEditing(true)
+    useAppStore.getState().setMindmapNodeDone(map.id, nodeId, !node.done)
+  }
+
   const moveNode = (nodeId: string, placement: MindmapDropPlacement) => {
     const map = mindmap
     if (!map) return
@@ -548,6 +557,9 @@ export function MindmapView() {
         onEditSelected={() => {
           if (selectedNodeId) startEditing(selectedNodeId)
         }}
+        onToggleDoneSelected={() => {
+          if (selectedNodeId) toggleDone(selectedNodeId)
+        }}
         onDeleteSelected={requestDeleteNode}
         onToggleCollapseSelected={() => {
           if (selectedNodeId) toggleCollapse(selectedNodeId)
@@ -569,6 +581,7 @@ export function MindmapView() {
           onTextChange={handleTextChange}
           onFinishEdit={finishEditing}
           onToggleCollapse={toggleCollapse}
+          onToggleDone={toggleDone}
           onMoveNode={moveNode}
         />
       </div>

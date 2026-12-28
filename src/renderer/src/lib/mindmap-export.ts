@@ -120,6 +120,7 @@ function renderNode(
   const text = source?.text ?? ''
   const spec = nodeSpecForDepth(node.depth)
   const isRoot = node.depth === 0
+  const done = source?.done === true
   const color = resolveColor(node.color, accent)
 
   let fill: string
@@ -157,13 +158,17 @@ function renderNode(
   const blockTop = node.y + (node.height - blockHeight) / 2
   const textX = isRoot ? node.x + node.width / 2 : node.x + spec.paddingX
   const anchor = isRoot ? 'middle' : 'start'
-  const textFill = isRoot ? palette.rootText : palette.text
+  const textFill = done
+    ? mix(palette.background, isRoot ? palette.rootText : palette.text, 0.55)
+    : isRoot
+      ? palette.rootText
+      : palette.text
 
   const tspans = lines
     .map((line, index) => {
       const baseline = blockTop + index * lineHeight + lineHeight / 2 + spec.fontSize * 0.35
       const content = line.length > 0 ? escapeXml(line) : ' '
-      return `<tspan x="${textX}" y="${baseline}">${content}</tspan>`
+      return `<tspan x="${textX}" y="${baseline}"${done ? ' text-decoration="line-through"' : ''}>${content}</tspan>`
     })
     .join('')
 

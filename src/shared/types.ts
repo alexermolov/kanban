@@ -65,6 +65,8 @@ export interface MindmapNode {
   /** Which side of the root the branch grows on (meaningful for root children). */
   side: MindmapSide
   collapsed: boolean
+  /** Marks the branch as done: the node is struck through and dimmed. */
+  done: boolean
   /** Ordered child node ids. */
   children: string[]
   createdAt: string

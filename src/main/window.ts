@@ -64,5 +64,10 @@ export function createMainWindow(): BrowserWindow {
   })
 
   loadRenderer(window)
+
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    window.webContents.openDevTools()
+  }
+
   return window
 }

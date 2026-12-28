@@ -82,6 +82,33 @@
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
+/* Done branches are dimmed and struck through; the whole subtree gets this
+   class because the store applies `done` recursively. */
+.node.done {
+  color: var(--text-muted);
+  filter: saturate(0.35);
+  opacity: 0.62;
+}
+
+.node.done:hover {
+  opacity: 0.85;
+}
+
+.node.done .text {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.node.done.root {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-muted) 18%, var(--surface));
+  box-shadow: var(--shadow-sm);
+}
+
+.node.done.root:hover {
+  box-shadow: var(--shadow-md);
+}
+
 .text {
   display: block;
   width: 100%;
@@ -173,4 +200,62 @@
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--node-color) 70%, transparent),
     var(--shadow-sm);
+}
+
+/* Strikethrough toggle appears on hover/selection of any node; when the node
+   is done it stays visible so the state can be reverted right away. */
+.doneToggle {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--shadow-sm);
+  opacity: 0;
+  transition:
+    opacity var(--transition-fast),
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.node:hover .doneToggle,
+.node.selected .doneToggle,
+.doneToggleActive {
+  opacity: 1;
+}
+
+.doneToggle:hover {
+  color: var(--text);
+}
+
+.doneToggle:focus-visible {
+  opacity: 1;
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--accent);
+}
+
+.doneToggleActive {
+  background: var(--text-muted);
+  color: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text-muted) 70%, transparent),
+    var(--shadow-sm);
+}
+
+.doneToggleActive:hover {
+  color: var(--surface);
 }

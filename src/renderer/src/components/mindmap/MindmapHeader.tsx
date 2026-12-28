@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   ArrowLeftRight,
   Check,
+  CheckCheck,
   ChevronsDownUp,
   ChevronsUpDown,
   Code,
@@ -32,6 +33,7 @@ interface MindmapHeaderProps {
   onAddChild: () => void
   onAddSibling: () => void
   onEditSelected: () => void
+  onToggleDoneSelected: () => void
   onDeleteSelected: () => void
   onToggleCollapseSelected: () => void
   onSetColor: (color: string | null) => void
@@ -49,6 +51,7 @@ export function MindmapHeader({
   onAddChild,
   onAddSibling,
   onEditSelected,
+  onToggleDoneSelected,
   onDeleteSelected,
   onToggleCollapseSelected,
   onSetColor,
@@ -176,6 +179,15 @@ export function MindmapHeader({
 
         <IconButton label={t('mindmap.edit')} disabled={!selectedNode} onClick={onEditSelected}>
           <Pencil size={16} />
+        </IconButton>
+        <IconButton
+          label={
+            selectedNode?.done ? t('mindmap.undoneBranch') : t('mindmap.doneBranch')
+          }
+          disabled={!selectedNode}
+          onClick={onToggleDoneSelected}
+        >
+          <CheckCheck size={16} />
         </IconButton>
         <IconButton
           label={

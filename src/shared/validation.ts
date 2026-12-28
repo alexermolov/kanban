@@ -226,6 +226,7 @@ function sanitizeMindmap(raw: unknown, language: Language): Mindmap | null {
     color: string | null
     side: MindmapSide
     collapsed: boolean
+    done: boolean
     childKeys: string[]
   }
 
@@ -241,6 +242,7 @@ function sanitizeMindmap(raw: unknown, language: Language): Mindmap | null {
         color: sanitizeNodeColor(value.color),
         side: sanitizeMindmapSide(value.side),
         collapsed: value.collapsed === true,
+        done: value.done === true,
         childKeys: Array.isArray(value.children)
           ? value.children.filter((entry): entry is string => typeof entry === 'string')
           : []
@@ -281,6 +283,7 @@ function sanitizeMindmap(raw: unknown, language: Language): Mindmap | null {
       color: rawNode.color,
       side: rawNode.side,
       collapsed: rawNode.collapsed,
+      done: rawNode.done,
       children,
       createdAt: now,
       updatedAt: now

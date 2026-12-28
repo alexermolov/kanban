@@ -5,7 +5,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent
 } from 'react'
-import { Minus } from 'lucide-react'
+import { Check, Minus } from 'lucide-react'
 import type { MindmapNode as MindmapNodeModel } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
@@ -23,6 +23,7 @@ interface MindmapNodeProps {
   onPointerDown: (event: ReactPointerEvent<HTMLDivElement>, nodeId: string) => void
   onDoubleClick: (nodeId: string) => void
   onToggleCollapse: (nodeId: string) => void
+  onToggleDone: (nodeId: string) => void
   onTextChange: (nodeId: string, text: string) => void
   onFinishEdit: (commit: boolean) => void
 }
@@ -38,6 +39,7 @@ export function MindmapNode({
   onPointerDown,
   onDoubleClick,
   onToggleCollapse,
+  onToggleDone,
   onTextChange,
   onFinishEdit
 }: MindmapNodeProps) {
@@ -74,7 +76,8 @@ export function MindmapNode({
     isSelected && styles.selected,
     isEditing && styles.editing,
     isDragSource && styles.dragSource,
-    isDropTarget && styles.dropTarget
+    isDropTarget && styles.dropTarget,
+    node.done && styles.done
   )
 
   const handleEditorKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -144,6 +147,22 @@ export function MindmapNode({
           }}
         >
           {node.collapsed ? positioned.hiddenDescendants : <Minus size={13} />}
+        </button>
+      )}
+
+      {!isEditing && (
+        <button
+          type="button"
+          className={cx(styles.doneToggle, node.done && styles.doneToggleActive)}
+          aria-label={node.done ? t('mindmap.undoneBranch') : t('mindmap.doneBranch')}
+          title={node.done ? t('mindmap.undoneBranch') : t('mindmap.doneBranch')}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            onToggleDone(node.id)
+          }}
+        >
+          <Check size={13} strokeWidth={3} />
         </button>
       )}
     </div>

@@ -39,6 +39,7 @@ interface MindmapCanvasProps {
   onTextChange: (nodeId: string, text: string) => void
   onFinishEdit: (commit: boolean) => void
   onToggleCollapse: (nodeId: string) => void
+  onToggleDone: (nodeId: string) => void
   onMoveNode: (nodeId: string, placement: MindmapDropPlacement) => void
 }
 
@@ -171,6 +172,7 @@ export function MindmapCanvas({
   onTextChange,
   onFinishEdit,
   onToggleCollapse,
+  onToggleDone,
   onMoveNode
 }: MindmapCanvasProps) {
   const { t } = useI18n()
@@ -441,6 +443,7 @@ export function MindmapCanvas({
                 onPointerDown={handleNodePointerDown}
                 onDoubleClick={onStartEdit}
                 onToggleCollapse={onToggleCollapse}
+                onToggleDone={onToggleDone}
                 onTextChange={onTextChange}
                 onFinishEdit={onFinishEdit}
               />

@@ -43,7 +43,7 @@ type CardPatch = Partial<
   Pick<Card, 'title' | 'description' | 'labelIds' | 'dueDate' | 'priority' | 'color' | 'checklist'>
 >
 type LabelPatch = Partial<Pick<Label, 'name' | 'color'>>
-type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'color' | 'collapsed'>>
+type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'color' | 'collapsed' | 'done'>>
 
 interface AddMindmapNodeOptions {
   /** Insert the new node right after this sibling when it belongs to the parent. */
@@ -120,6 +120,7 @@ export interface AppStore {
     options?: AddMindmapNodeOptions
   ) => string | null
   updateMindmapNode: (mindmapId: string, nodeId: string, patch: MindmapNodePatch) => void
+  setMindmapNodeDone: (mindmapId: string, nodeId: string, done: boolean) => void
   deleteMindmapNode: (mindmapId: string, nodeId: string) => void
   moveMindmapNode: (
     mindmapId: string,
@@ -723,16 +724,40 @@ export const useAppStore = create<AppStore>()((set, get) => {
         const text = patch.text !== undefined ? patch.text : node.text
         const color = patch.color !== undefined ? patch.color : node.color
         const collapsed = patch.collapsed !== undefined ? patch.collapsed : node.collapsed
-        if (text === node.text && color === node.color && collapsed === node.collapsed) {
+        const done = patch.done !== undefined ? patch.done : node.done
+        if (
+          text === node.text &&
+          color === node.color &&
+          collapsed === node.collapsed &&
+          done === node.done
+        ) {
           return mindmap
         }
         return {
           ...mindmap,
           nodes: {
             ...mindmap.nodes,
-            [nodeId]: { ...node, text, color, collapsed, updatedAt: now }
+            [nodeId]: { ...node, text, color, collapsed, done, updatedAt: now }
           }
         }
+      })
+    },
+
+    setMindmapNodeDone: (mindmapId, nodeId, done) => {
+      mutateMindmap(mindmapId, (mindmap) => {
+        if (!mindmap.nodes[nodeId]) return mindmap
+        // Done is a work-completion marker, so it cascades down the whole subtree.
+        const nodes: Record<string, MindmapNode> = { ...mindmap.nodes }
+        const subtreeIds = collectSubtreeIds(mindmap.nodes, nodeId)
+        const now = new Date().toISOString()
+        let changed = false
+        for (const id of subtreeIds) {
+          const node = nodes[id]
+          if (!node || node.done === done) continue
+          nodes[id] = { ...node, done, updatedAt: now }
+          changed = true
+        }
+        return changed ? { ...mindmap, nodes } : mindmap
       })
     },
 

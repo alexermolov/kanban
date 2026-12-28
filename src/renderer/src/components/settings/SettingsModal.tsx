@@ -22,6 +22,7 @@ import {
 } from '@shared/constants'
 import { createExportEnvelope, type ExportSelection } from '@shared/export-format'
 import type { SyncConfig, SyncErrorCode, SyncProvider } from '@shared/ipc'
+import type { TranslationKey } from '@shared/i18n'
 import type { PersistedState, ThemeMode } from '@shared/types'
 import { formatDateKey } from '@shared/utils'
 import { parseImportedState } from '@shared/validation'
@@ -36,6 +37,22 @@ import { Modal } from '@renderer/components/ui/Modal'
 import { Toggle } from '@renderer/components/ui/Toggle'
 import { ExportDialog } from './ExportDialog'
 import styles from './SettingsModal.module.css'
+
+type SettingsSectionId = 'appearance' | 'behavior' | 'data' | 'sync' | 'hotkeys'
+
+interface SettingsSection {
+  id: SettingsSectionId
+  label: TranslationKey
+  icon: typeof Palette
+}
+
+const SETTINGS_SECTIONS: SettingsSection[] = [
+  { id: 'appearance', label: 'settings.appearance', icon: Palette },
+  { id: 'behavior', label: 'settings.behavior', icon: ShieldCheck },
+  { id: 'data', label: 'settings.data', icon: Database },
+  { id: 'sync', label: 'sync.section', icon: GitBranch },
+  { id: 'hotkeys', label: 'settings.hotkeys', icon: Keyboard }
+]
 
 interface SettingsModalProps {
   open: boolean
@@ -68,6 +85,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const resolvedTheme = useResolvedTheme()
 
   const [message, setMessage] = useState<StatusMessage | null>(null)
+  const [activeSection, setActiveSection] = useState<SettingsSectionId>('appearance')
   const [busy, setBusy] = useState<'export' | 'import' | 'sync-push' | 'sync-pull' | null>(null)
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
   const [exportOpen, setExportOpen] = useState(false)
@@ -81,6 +99,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
   useEffect(() => {
     if (!open) {
+      setActiveSection('appearance')
       setMessage(null)
       setPendingImport(null)
       setBusy(null)
@@ -466,416 +485,452 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
   return (
     <>
-      <Modal open={open} onClose={onClose} size="md" title={t('settings.title')}>
-        <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>
-            <Palette size={16} />
-            <span>{t('settings.appearance')}</span>
-          </h3>
-
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t('settings.theme')}</span>
-            <div className={styles.segmented} role="group" aria-label={t('settings.themeGroup')}>
-              {THEME_OPTIONS.map((option) => {
-                const selected = settings.theme === option
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    className={cx(styles.segment, selected && styles.segmentActive)}
-                    aria-pressed={selected}
-                    onClick={() => updateSettings({ theme: option })}
-                  >
-                    <ThemeIcon mode={option} />
-                    {themeLabel(option)}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t('settings.language')}</span>
-            <div className={styles.segmented} role="group" aria-label={t('settings.languageGroup')}>
-              {LANGUAGES.map((lang) => {
-                const selected = settings.language === lang
-                return (
-                  <button
-                    key={lang}
-                    type="button"
-                    className={cx(styles.segment, selected && styles.segmentActive)}
-                    aria-pressed={selected}
-                    onClick={() => updateSettings({ language: lang })}
-                  >
-                    {t(lang === 'ru' ? 'language.ru' : 'language.en')}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t('settings.accent')}</span>
-            <div className={styles.swatches} role="group" aria-label={t('settings.accentGroup')}>
-              {ACCENT_COLORS.map((color) => {
-                const selected = settings.accent.toLowerCase() === color.toLowerCase()
-                return (
-                  <button
-                    key={color}
-                    type="button"
-                    className={styles.swatch}
-                    style={{ background: color }}
-                    aria-label={t('settings.accentAria', { color })}
-                    aria-pressed={selected}
-                    title={color}
-                    onClick={() => updateSettings({ accent: color })}
-                  >
-                    {selected && <Check size={14} strokeWidth={3} />}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t('settings.background')}</span>
-            <div className={styles.backgrounds} role="group" aria-label={t('settings.backgroundGroup')}>
-              {BOARD_BACKGROUNDS.map((def) => {
-                const selected = settings.background === def.id
-                const image = resolvedTheme === 'dark' ? def.dark : def.light
-                return (
-                  <button
-                    key={def.id}
-                    type="button"
-                    className={cx(styles.backgroundTile, selected && styles.backgroundTileActive)}
-                    aria-pressed={selected}
-                    onClick={() => updateSettings({ background: def.id })}
-                  >
-                    <span
-                      className={styles.backgroundPreview}
-                      style={{
-                        backgroundImage: image === 'transparent' ? undefined : image,
-                        backgroundColor: resolvedTheme === 'dark' ? '#1b1e24' : '#f2f3f7'
-                      }}
-                      aria-hidden
-                    />
-                    <span className={styles.backgroundLabel}>
-                      {backgroundLabel(def.id)}
-                      {selected && <Check size={13} />}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className={cx(styles.field, styles.lastField)}>
-            <span className={styles.fieldLabel}>{t('settings.density')}</span>
-            <div className={styles.segmented} role="group" aria-label={t('settings.densityGroup')}>
-              {DENSITY_OPTIONS.map((option) => {
-                const selected = settings.density === option
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    className={cx(styles.segment, selected && styles.segmentActive)}
-                    aria-pressed={selected}
-                    onClick={() => updateSettings({ density: option })}
-                  >
-                    {densityLabel(option)}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>
-            <ShieldCheck size={16} />
-            <span>{t('settings.behavior')}</span>
-          </h3>
-          <div className={styles.toggleRow}>
-            <div className={styles.toggleText}>
-              <span className={styles.rowTitle}>{t('settings.confirmDelete')}</span>
-              <span className={styles.rowHint}>{t('settings.confirmDeleteHint')}</span>
-            </div>
-            <Toggle
-              checked={settings.confirmDelete}
-              onChange={(checked) => updateSettings({ confirmDelete: checked })}
-              label={t('settings.confirmDelete')}
-            />
-          </div>
-          <div className={styles.toggleRow}>
-            <div className={styles.toggleText}>
-              <span className={styles.rowTitle}>{t('settings.dueNotifications')}</span>
-              <span className={styles.rowHint}>{t('settings.dueNotificationsHint')}</span>
-            </div>
-            <Toggle
-              checked={settings.dueNotifications}
-              onChange={(checked) => updateSettings({ dueNotifications: checked })}
-              label={t('settings.dueNotifications')}
-            />
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>
-            <Database size={16} />
-            <span>{t('settings.data')}</span>
-          </h3>
-          <div className={styles.dataActions}>
-            <Button
-              variant="secondary"
-              icon={<Download size={15} />}
-              disabled={busy !== null}
-              onClick={() => setExportOpen(true)}
-            >
-              {t('settings.export')}
-            </Button>
-            <Button
-              variant="secondary"
-              icon={<Upload size={15} />}
-              disabled={busy !== null}
-              onClick={() => void handleImport()}
-            >
-              {t('settings.import')}
-            </Button>
-          </div>
-          {message && (
-            <p
-              className={cx(styles.message, message.kind === 'success' ? styles.success : styles.error)}
-              role="status"
-            >
-              {message.text}
-            </p>
-          )}
-          <p className={styles.hint}>{t('settings.dataHint')}</p>
-        </section>
-
-        <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>
-            <GitBranch size={16} />
-            <span>{t('sync.section')}</span>
-          </h3>
-
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t('sync.provider')}</span>
-            <div className={styles.segmented} role="group" aria-label={t('sync.provider')}>
-              {(['github', 'gitlab'] as const).map((provider) => {
-                const selected = syncProvider === provider
-                return (
-                  <button
-                    key={provider}
-                    type="button"
-                    className={cx(styles.segment, selected && styles.segmentActive)}
-                    aria-pressed={selected}
-                    disabled={busy !== null || syncConfig === null}
-                    onClick={() => void handleProviderChange(provider)}
-                  >
-                    {syncProviderLabel(provider)}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {syncProvider === 'gitlab' && (
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="sync-base-url">
-                {t('sync.gitlabUrl')}
-              </label>
-              <input
-                id="sync-base-url"
-                className={styles.input}
-                type="url"
-                spellCheck={false}
-                value={syncBaseUrl}
-                onChange={(event) => setSyncBaseUrl(event.target.value)}
-                placeholder={t('sync.gitlabUrlPlaceholder')}
-              />
-              <p className={styles.hintCompact}>{t('sync.gitlabUrlHint')}</p>
-            </div>
-          )}
-
-          <div className={styles.field}>
-            <label className={styles.fieldLabel} htmlFor="sync-token">
-              {t(syncProvider === 'github' ? 'sync.githubToken' : 'sync.gitlabToken')}
-            </label>
-            <input
-              id="sync-token"
-              className={styles.input}
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              value={syncToken}
-              onChange={(event) => setSyncToken(event.target.value)}
-              placeholder={
-                activeSyncConfig?.hasToken
-                  ? t(
-                      syncProvider === 'github'
-                        ? 'sync.githubTokenSavedPlaceholder'
-                        : 'sync.gitlabTokenSavedPlaceholder'
-                    )
-                  : t(
-                      syncProvider === 'github'
-                        ? 'sync.githubTokenPlaceholder'
-                        : 'sync.gitlabTokenPlaceholder'
-                    )
-              }
-            />
-            <p className={styles.hintCompact}>
-              {t(syncProvider === 'github' ? 'sync.githubTokenHint' : 'sync.gitlabTokenHint')}
-            </p>
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.fieldLabel} htmlFor="sync-target">
-              {t(syncProvider === 'github' ? 'sync.githubTarget' : 'sync.gitlabTarget')}
-            </label>
-            <input
-              id="sync-target"
-              className={styles.input}
-              type="text"
-              spellCheck={false}
-              value={syncTargetId}
-              onChange={(event) => setSyncTargetId(event.target.value)}
-              placeholder={t(
-                syncProvider === 'github'
-                  ? 'sync.githubTargetPlaceholder'
-                  : 'sync.gitlabTargetPlaceholder'
-              )}
-            />
-            <p className={styles.hintCompact}>
-              {t(syncProvider === 'github' ? 'sync.githubTargetHint' : 'sync.gitlabTargetHint')}
-            </p>
-          </div>
-
-          {(activeSyncConfig?.hasToken || activeSyncConfig?.targetId) && (
-            <div className={styles.dataActions}>
-              {activeSyncConfig?.hasToken && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<Trash2 size={14} />}
-                  disabled={busy !== null}
-                  onClick={() => void handleClearToken()}
+      <Modal open={open} onClose={onClose} size="lg" title={t('settings.title')}>
+        <div className={styles.layout}>
+          <nav className={styles.nav} aria-label={t('settings.title')}>
+            {SETTINGS_SECTIONS.map((section) => {
+              const selected = activeSection === section.id
+              const Icon = section.icon
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  className={cx(styles.navItem, selected && styles.navItemActive)}
+                  aria-pressed={selected}
+                  onClick={() => setActiveSection(section.id)}
                 >
-                  {t('sync.clearToken')}
-                </Button>
+                  <Icon size={15} />
+                  <span>{t(section.label)}</span>
+                </button>
+              )
+            })}
+          </nav>
+
+          <div className={styles.content}>
+            {activeSection === 'appearance' && (
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  <Palette size={16} />
+                  <span>{t('settings.appearance')}</span>
+                </h3>
+
+                <div className={styles.field}>
+                  <span className={styles.fieldLabel}>{t('settings.theme')}</span>
+                  <div className={styles.segmented} role="group" aria-label={t('settings.themeGroup')}>
+                    {THEME_OPTIONS.map((option) => {
+                      const selected = settings.theme === option
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          className={cx(styles.segment, selected && styles.segmentActive)}
+                          aria-pressed={selected}
+                          onClick={() => updateSettings({ theme: option })}
+                        >
+                          <ThemeIcon mode={option} />
+                          {themeLabel(option)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className={styles.field}>
+                  <span className={styles.fieldLabel}>{t('settings.language')}</span>
+                  <div className={styles.segmented} role="group" aria-label={t('settings.languageGroup')}>
+                    {LANGUAGES.map((lang) => {
+                      const selected = settings.language === lang
+                      return (
+                        <button
+                          key={lang}
+                          type="button"
+                          className={cx(styles.segment, selected && styles.segmentActive)}
+                          aria-pressed={selected}
+                          onClick={() => updateSettings({ language: lang })}
+                        >
+                          {t(lang === 'ru' ? 'language.ru' : 'language.en')}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className={styles.field}>
+                  <span className={styles.fieldLabel}>{t('settings.accent')}</span>
+                  <div className={styles.swatches} role="group" aria-label={t('settings.accentGroup')}>
+                    {ACCENT_COLORS.map((color) => {
+                      const selected = settings.accent.toLowerCase() === color.toLowerCase()
+                      return (
+                        <button
+                          key={color}
+                          type="button"
+                          className={styles.swatch}
+                          style={{ background: color }}
+                          aria-label={t('settings.accentAria', { color })}
+                          aria-pressed={selected}
+                          title={color}
+                          onClick={() => updateSettings({ accent: color })}
+                        >
+                          {selected && <Check size={14} strokeWidth={3} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className={styles.field}>
+                  <span className={styles.fieldLabel}>{t('settings.background')}</span>
+                  <div className={styles.backgrounds} role="group" aria-label={t('settings.backgroundGroup')}>
+                    {BOARD_BACKGROUNDS.map((def) => {
+                      const selected = settings.background === def.id
+                      const image = resolvedTheme === 'dark' ? def.dark : def.light
+                      return (
+                        <button
+                          key={def.id}
+                          type="button"
+                          className={cx(styles.backgroundTile, selected && styles.backgroundTileActive)}
+                          aria-pressed={selected}
+                          onClick={() => updateSettings({ background: def.id })}
+                        >
+                          <span
+                            className={styles.backgroundPreview}
+                            style={{
+                              backgroundImage: image === 'transparent' ? undefined : image,
+                              backgroundColor: resolvedTheme === 'dark' ? '#1b1e24' : '#f2f3f7'
+                            }}
+                            aria-hidden
+                          />
+                          <span className={styles.backgroundLabel}>
+                            {backgroundLabel(def.id)}
+                            {selected && <Check size={13} />}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className={cx(styles.field, styles.lastField)}>
+                  <span className={styles.fieldLabel}>{t('settings.density')}</span>
+                  <div className={styles.segmented} role="group" aria-label={t('settings.densityGroup')}>
+                    {DENSITY_OPTIONS.map((option) => {
+                      const selected = settings.density === option
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          className={cx(styles.segment, selected && styles.segmentActive)}
+                          aria-pressed={selected}
+                          onClick={() => updateSettings({ density: option })}
+                        >
+                          {densityLabel(option)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {activeSection === 'behavior' && (
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  <ShieldCheck size={16} />
+                  <span>{t('settings.behavior')}</span>
+                </h3>
+                <div className={styles.toggleRow}>
+                  <div className={styles.toggleText}>
+                    <span className={styles.rowTitle}>{t('settings.confirmDelete')}</span>
+                    <span className={styles.rowHint}>{t('settings.confirmDeleteHint')}</span>
+                  </div>
+                  <Toggle
+                    checked={settings.confirmDelete}
+                    onChange={(checked) => updateSettings({ confirmDelete: checked })}
+                    label={t('settings.confirmDelete')}
+                  />
+                </div>
+                <div className={styles.toggleRow}>
+                  <div className={styles.toggleText}>
+                    <span className={styles.rowTitle}>{t('settings.dueNotifications')}</span>
+                    <span className={styles.rowHint}>{t('settings.dueNotificationsHint')}</span>
+                  </div>
+                  <Toggle
+                    checked={settings.dueNotifications}
+                    onChange={(checked) => updateSettings({ dueNotifications: checked })}
+                    label={t('settings.dueNotifications')}
+                  />
+                </div>
+              </section>
+            )}
+
+            {activeSection === 'data' && (
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  <Database size={16} />
+                  <span>{t('settings.data')}</span>
+                </h3>
+                <div className={styles.dataActions}>
+                  <Button
+                    variant="secondary"
+                    icon={<Download size={15} />}
+                    disabled={busy !== null}
+                    onClick={() => setExportOpen(true)}
+                  >
+                    {t('settings.export')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    icon={<Upload size={15} />}
+                    disabled={busy !== null}
+                    onClick={() => void handleImport()}
+                  >
+                    {t('settings.import')}
+                  </Button>
+                </div>
+                {message && (
+                  <p
+                    className={cx(
+                      styles.message,
+                      message.kind === 'success' ? styles.success : styles.error
+                    )}
+                    role="status"
+                  >
+                    {message.text}
+                  </p>
+                )}
+                <p className={styles.hint}>{t('settings.dataHint')}</p>
+              </section>
+            )}
+
+            {activeSection === 'sync' && (
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  <GitBranch size={16} />
+                  <span>{t('sync.section')}</span>
+                </h3>
+
+              <div className={styles.field}>
+                <span className={styles.fieldLabel}>{t('sync.provider')}</span>
+                <div className={styles.segmented} role="group" aria-label={t('sync.provider')}>
+                  {(['github', 'gitlab'] as const).map((provider) => {
+                    const selected = syncProvider === provider
+                    return (
+                      <button
+                        key={provider}
+                        type="button"
+                        className={cx(styles.segment, selected && styles.segmentActive)}
+                        aria-pressed={selected}
+                        disabled={busy !== null || syncConfig === null}
+                        onClick={() => void handleProviderChange(provider)}
+                      >
+                        {syncProviderLabel(provider)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {syncProvider === 'gitlab' && (
+                <div className={styles.field}>
+                  <label className={styles.fieldLabel} htmlFor="sync-base-url">
+                    {t('sync.gitlabUrl')}
+                  </label>
+                  <input
+                    id="sync-base-url"
+                    className={styles.input}
+                    type="url"
+                    spellCheck={false}
+                    value={syncBaseUrl}
+                    onChange={(event) => setSyncBaseUrl(event.target.value)}
+                    placeholder={t('sync.gitlabUrlPlaceholder')}
+                  />
+                  <p className={styles.hintCompact}>{t('sync.gitlabUrlHint')}</p>
+                </div>
               )}
-              {activeSyncConfig?.targetId && (
+
+              <div className={styles.field}>
+                <label className={styles.fieldLabel} htmlFor="sync-token">
+                  {t(syncProvider === 'github' ? 'sync.githubToken' : 'sync.gitlabToken')}
+                </label>
+                <input
+                  id="sync-token"
+                  className={styles.input}
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={syncToken}
+                  onChange={(event) => setSyncToken(event.target.value)}
+                  placeholder={
+                    activeSyncConfig?.hasToken
+                      ? t(
+                          syncProvider === 'github'
+                            ? 'sync.githubTokenSavedPlaceholder'
+                            : 'sync.gitlabTokenSavedPlaceholder'
+                        )
+                      : t(
+                          syncProvider === 'github'
+                            ? 'sync.githubTokenPlaceholder'
+                            : 'sync.gitlabTokenPlaceholder'
+                        )
+                  }
+                />
+                <p className={styles.hintCompact}>
+                  {t(syncProvider === 'github' ? 'sync.githubTokenHint' : 'sync.gitlabTokenHint')}
+                </p>
+              </div>
+
+              <div className={styles.field}>
+                <label className={styles.fieldLabel} htmlFor="sync-target">
+                  {t(syncProvider === 'github' ? 'sync.githubTarget' : 'sync.gitlabTarget')}
+                </label>
+                <input
+                  id="sync-target"
+                  className={styles.input}
+                  type="text"
+                  spellCheck={false}
+                  value={syncTargetId}
+                  onChange={(event) => setSyncTargetId(event.target.value)}
+                  placeholder={t(
+                    syncProvider === 'github'
+                      ? 'sync.githubTargetPlaceholder'
+                      : 'sync.gitlabTargetPlaceholder'
+                  )}
+                />
+                <p className={styles.hintCompact}>
+                  {t(syncProvider === 'github' ? 'sync.githubTargetHint' : 'sync.gitlabTargetHint')}
+                </p>
+              </div>
+
+              {(activeSyncConfig?.hasToken || activeSyncConfig?.targetId) && (
+                <div className={styles.dataActions}>
+                  {activeSyncConfig?.hasToken && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Trash2 size={14} />}
+                      disabled={busy !== null}
+                      onClick={() => void handleClearToken()}
+                    >
+                      {t('sync.clearToken')}
+                    </Button>
+                  )}
+                  {activeSyncConfig?.targetId && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Trash2 size={14} />}
+                      disabled={busy !== null}
+                      onClick={() => void handleClearTarget()}
+                    >
+                      {t('sync.clearTarget')}
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              <div className={styles.dataActions}>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<Trash2 size={14} />}
+                  variant="secondary"
+                  icon={<Upload size={15} />}
                   disabled={busy !== null}
-                  onClick={() => void handleClearTarget()}
+                  onClick={handleSyncPush}
                 >
-                  {t('sync.clearTarget')}
+                  {t('sync.push')}
                 </Button>
+                <Button
+                  variant="secondary"
+                  icon={<Download size={15} />}
+                  disabled={busy !== null}
+                  onClick={() => void handleSyncPull()}
+                >
+                  {t('sync.pull')}
+                </Button>
+              </div>
+              <p className={styles.syncStatus}>{lastSyncText}</p>
+              {syncMessage && (
+                <p
+                  className={cx(
+                    styles.message,
+                    syncMessage.kind === 'success' ? styles.success : styles.error
+                  )}
+                  role="status"
+                >
+                  {syncMessage.text}
+                </p>
               )}
-            </div>
-          )}
 
-          <div className={styles.dataActions}>
-            <Button
-              variant="secondary"
-              icon={<Upload size={15} />}
-              disabled={busy !== null}
-              onClick={handleSyncPush}
-            >
-              {t('sync.push')}
-            </Button>
-            <Button
-              variant="secondary"
-              icon={<Download size={15} />}
-              disabled={busy !== null}
-              onClick={() => void handleSyncPull()}
-            >
-              {t('sync.pull')}
-            </Button>
-          </div>
-          <p className={styles.syncStatus}>{lastSyncText}</p>
-          {syncMessage && (
-            <p
-              className={cx(
-                styles.message,
-                syncMessage.kind === 'success' ? styles.success : styles.error
-              )}
-              role="status"
-            >
-              {syncMessage.text}
-            </p>
-          )}
+              <div className={cx(styles.toggleRow, styles.autoSyncRow)}>
+                <div className={styles.toggleText}>
+                  <span className={styles.rowTitle}>{t('sync.autoSync')}</span>
+                  <span className={styles.rowHint}>{t('sync.autoSyncHint')}</span>
+                </div>
+                <Toggle
+                  checked={syncConfig?.autoSync.enabled ?? false}
+                  onChange={(checked) => void handleAutoSyncToggle(checked)}
+                  label={t('sync.autoSync')}
+                  disabled={busy !== null || syncConfig === null}
+                />
+              </div>
 
-          <div className={cx(styles.toggleRow, styles.autoSyncRow)}>
-            <div className={styles.toggleText}>
-              <span className={styles.rowTitle}>{t('sync.autoSync')}</span>
-              <span className={styles.rowHint}>{t('sync.autoSyncHint')}</span>
-            </div>
-            <Toggle
-              checked={syncConfig?.autoSync.enabled ?? false}
-              onChange={(checked) => void handleAutoSyncToggle(checked)}
-              label={t('sync.autoSync')}
-              disabled={busy !== null || syncConfig === null}
-            />
-          </div>
+              <div className={styles.field}>
+                <label className={styles.fieldLabel} htmlFor="sync-interval">
+                  {t('sync.autoSyncInterval')}
+                </label>
+                <input
+                  id="sync-interval"
+                  className={styles.input}
+                  type="number"
+                  min={1}
+                  max={1440}
+                  step={1}
+                  value={syncInterval}
+                  disabled={!syncConfig?.autoSync.enabled || busy !== null}
+                  onChange={(event) => setSyncInterval(event.target.value)}
+                  onBlur={() => void commitAutoSyncInterval()}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                  }}
+                />
+                <p className={styles.hintCompact}>{t('sync.autoSyncIntervalHint')}</p>
+              </div>
+              </section>
+            )}
 
-          <div className={styles.field}>
-            <label className={styles.fieldLabel} htmlFor="sync-interval">
-              {t('sync.autoSyncInterval')}
-            </label>
-            <input
-              id="sync-interval"
-              className={styles.input}
-              type="number"
-              min={1}
-              max={1440}
-              step={1}
-              value={syncInterval}
-              disabled={!syncConfig?.autoSync.enabled || busy !== null}
-              onChange={(event) => setSyncInterval(event.target.value)}
-              onBlur={() => void commitAutoSyncInterval()}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur()
-              }}
-            />
-            <p className={styles.hintCompact}>{t('sync.autoSyncIntervalHint')}</p>
-          </div>
-        </section>
-
-        <section className={cx(styles.section, styles.lastSection)}>
-          <h3 className={styles.sectionTitle}>
-            <Keyboard size={16} />
-            <span>{t('settings.hotkeys')}</span>
-          </h3>
-          <ul className={styles.hotkeys}>
-            {hotkeys.map((hotkey) => (
-              <li key={hotkey.label} className={styles.hotkeyRow}>
-                <span>{hotkey.label}</span>
-                <span className={styles.hotkeyKeys}>
-                  {hotkey.keys.map((key, index) => (
-                    <kbd key={`${key}-${index}`}>{key}</kbd>
+            {activeSection === 'hotkeys' && (
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  <Keyboard size={16} />
+                  <span>{t('settings.hotkeys')}</span>
+                </h3>
+                <ul className={styles.hotkeys}>
+                  {hotkeys.map((hotkey) => (
+                    <li key={hotkey.label} className={styles.hotkeyRow}>
+                      <span>{hotkey.label}</span>
+                      <span className={styles.hotkeyKeys}>
+                        {hotkey.keys.map((key, index) => (
+                          <kbd key={`${key}-${index}`}>{key}</kbd>
+                        ))}
+                      </span>
+                    </li>
                   ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <h4 className={styles.hotkeysSubtitle}>{t('settings.hotkeysMindmaps')}</h4>
-          <ul className={styles.hotkeys}>
-            {mindmapHotkeys.map((hotkey) => (
-              <li key={hotkey.label} className={styles.hotkeyRow}>
-                <span>{hotkey.label}</span>
-                <span className={styles.hotkeyKeys}>
-                  {hotkey.keys.map((key, index) => (
-                    <kbd key={`${key}-${index}`}>{key}</kbd>
+                </ul>
+                <h4 className={styles.hotkeysSubtitle}>{t('settings.hotkeysMindmaps')}</h4>
+                <ul className={styles.hotkeys}>
+                  {mindmapHotkeys.map((hotkey) => (
+                    <li key={hotkey.label} className={styles.hotkeyRow}>
+                      <span>{hotkey.label}</span>
+                      <span className={styles.hotkeyKeys}>
+                        {hotkey.keys.map((key, index) => (
+                          <kbd key={`${key}-${index}`}>{key}</kbd>
+                        ))}
+                      </span>
+                    </li>
                   ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+                </ul>
+              </section>
+            )}
+          </div>
+        </div>
       </Modal>
 
       <ConfirmDialog

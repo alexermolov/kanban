@@ -48,7 +48,9 @@ export function parseMarkdownOutline(text: string): OutlineNode[] {
     }
     if (inFence) continue
 
-    const match = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(rawLine)
+    // The closing `#` sequence counts only when separated from the text by spaces,
+    // so headings like `# C#` keep their trailing `#`.
+    const match = /^\s{0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(rawLine)
     if (!match) continue
     const level = match[1]?.length ?? 1
     const heading = cleanInlineMarkdown(match[2] ?? '')

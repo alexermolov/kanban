@@ -480,6 +480,7 @@ export function BoardView() {
 
       {openCard && openCardId && (
         <CardModal
+          key={openCardId}
           boardId={board.id}
           cardId={openCardId}
           onClose={() => setOpenCardId(null)}

@@ -115,6 +115,45 @@ export function registerIpcHandlers({ repository, syncService, getWindow }: IpcD
     }
   })
 
+  ipcMain.handle(IPC.ImportText, async (_event, extensions: unknown): Promise<ImportResult> => {
+    const window = getWindow()
+    if (!window) return { ok: false, error: msg('ipc.windowNotFound') }
+
+    const allowed = Array.isArray(extensions)
+      ? extensions
+          .filter(
+            (value): value is string => typeof value === 'string' && /^[a-z0-9]{1,8}$/i.test(value)
+          )
+          .map((value) => value.toLowerCase())
+      : []
+    const filters =
+      allowed.length > 0
+        ? [
+            {
+              name: allowed.map((extension) => extension.toUpperCase()).join(' / '),
+              extensions: allowed
+            }
+          ]
+        : []
+
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+        title: msg('ipc.importDialogTitle'),
+        properties: ['openFile'],
+        filters
+      })
+      const filePath = filePaths[0]
+      if (canceled || !filePath) return { ok: false, canceled: true }
+      const data = await readFile(filePath, 'utf8')
+      if (data.length > MAX_IMPORT_BYTES) {
+        return { ok: false, error: msg('ipc.fileTooLarge') }
+      }
+      return { ok: true, data, path: filePath }
+    } catch (error) {
+      return { ok: false, error: errorMessage(error) }
+    }
+  })
+
   ipcMain.handle(
     IPC.SaveFile,
     async (_event, input: unknown): Promise<SaveFileResult> => {

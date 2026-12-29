@@ -25,6 +25,7 @@ const api: KanbanApi = {
   exportData: (payload: string, suggestedName: string) =>
     ipcRenderer.invoke(IPC.ExportData, payload, suggestedName),
   importData: () => ipcRenderer.invoke(IPC.ImportData),
+  openTextFile: (extensions) => ipcRenderer.invoke(IPC.ImportText, extensions),
   saveFile: (input) => ipcRenderer.invoke(IPC.SaveFile, input),
   notify: (input) => ipcRenderer.invoke(IPC.Notify, input) as Promise<void>,
   setWindowChrome: (chrome) => ipcRenderer.invoke(IPC.SetWindowChrome, chrome) as Promise<void>,

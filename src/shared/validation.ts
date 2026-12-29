@@ -7,6 +7,7 @@ import type {
   Card,
   ChecklistItem,
   Column,
+  Comment,
   Density,
   Label,
   Language,
@@ -48,6 +49,35 @@ function sanitizeDueDate(value: unknown): string | null {
   return typeof value === 'string' && parseDateKey(value) ? value : null
 }
 
+const TIME_KEY = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+function sanitizeDueTime(value: unknown): string | null {
+  return typeof value === 'string' && TIME_KEY.test(value) ? value : null
+}
+
+function sanitizeReminderMinutes(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null
+  // Cap at one week so a corrupted value cannot schedule a reminder far away.
+  return Math.min(Math.floor(value), 7 * 24 * 60)
+}
+
+function sanitizeComments(raw: unknown, seen: Set<string>): Comment[] {
+  if (!Array.isArray(raw)) return []
+  const now = new Date().toISOString()
+  const comments: Comment[] = []
+  for (const entry of raw) {
+    if (!isRecord(entry)) continue
+    const text = str(entry.text)
+    if (!text.trim()) continue
+    comments.push({
+      id: uniqueId(optId(entry.id), seen),
+      text,
+      createdAt: str(entry.createdAt) || now
+    })
+  }
+  return comments
+}
+
 function sanitizePriority(value: unknown): Priority {
   return PRIORITY_ORDER.includes(value as Priority) ? (value as Priority) : 'none'
 }
@@ -82,9 +112,12 @@ function sanitizeCard(raw: unknown, id: string, seen: Set<string>, language: Lan
       ? raw.labelIds.filter((value): value is string => typeof value === 'string')
       : [],
     dueDate: sanitizeDueDate(raw.dueDate),
+    dueTime: sanitizeDueTime(raw.dueTime),
+    reminderMinutes: sanitizeReminderMinutes(raw.reminderMinutes),
     priority: sanitizePriority(raw.priority),
     color: sanitizeOptionalColor(raw.color),
     checklist: sanitizeChecklist(raw.checklist, seen),
+    comments: sanitizeComments(raw.comments, seen),
     relatedCardIds: Array.isArray(raw.relatedCardIds)
       ? raw.relatedCardIds.filter((value): value is string => typeof value === 'string')
       : [],

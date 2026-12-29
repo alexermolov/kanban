@@ -41,7 +41,20 @@ import {
 } from './board-utils'
 
 type CardPatch = Partial<
-  Pick<Card, 'title' | 'description' | 'labelIds' | 'dueDate' | 'priority' | 'color' | 'checklist' | 'relatedCardIds'>
+  Pick<
+    Card,
+    | 'title'
+    | 'description'
+    | 'labelIds'
+    | 'dueDate'
+    | 'dueTime'
+    | 'reminderMinutes'
+    | 'priority'
+    | 'color'
+    | 'checklist'
+    | 'comments'
+    | 'relatedCardIds'
+  >
 >
 type LabelPatch = Partial<Pick<Label, 'name' | 'color'>>
 type MindmapNodePatch = Partial<Pick<MindmapNode, 'text' | 'color' | 'collapsed' | 'done' | 'url'>>
@@ -114,6 +127,7 @@ export interface AppStore {
   deleteLabel: (boardId: string, labelId: string) => void
 
   createMindmap: (title?: string) => string
+  importMindmap: (mindmap: Mindmap) => string
   duplicateMindmap: (mindmapId: string) => string | null
   deleteMindmap: (mindmapId: string) => void
   renameMindmap: (mindmapId: string, title: string) => void
@@ -459,9 +473,12 @@ export const useAppStore = create<AppStore>()((set, get) => {
         description: '',
         labelIds: [],
         dueDate: null,
+        dueTime: null,
+        reminderMinutes: null,
         priority: 'none',
         color: null,
         checklist: [],
+        comments: [],
         relatedCardIds: [],
         archived: false,
         createdAt: now,
@@ -523,6 +540,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
         ...source,
         id: newId(),
         checklist: source.checklist.map((item) => ({ ...item, id: newId() })),
+        comments: source.comments.map((comment) => ({ ...comment, id: newId() })),
         archived: false,
         createdAt: now,
         updatedAt: now
@@ -662,6 +680,12 @@ export const useAppStore = create<AppStore>()((set, get) => {
       )
       applyMindmapMutation((mindmaps) => [...mindmaps, mindmap])
       set({ activeMindmapId: mindmap.id })
+      return mindmap.id
+    },
+
+    importMindmap: (mindmap) => {
+      applyMindmapMutation((mindmaps) => [...mindmaps, mindmap])
+      set({ activeMindmapId: mindmap.id, mode: 'mindmap' })
       return mindmap.id
     },
 

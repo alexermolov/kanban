@@ -6,6 +6,7 @@ export const IPC = {
   FlushDone: 'state:flush-done',
   ExportData: 'data:export',
   ImportData: 'data:import',
+  ImportText: 'data:import-text',
   SaveFile: 'data:save-file',
   Notify: 'app:notify',
   SetWindowChrome: 'window:set-chrome',
@@ -26,6 +27,8 @@ export interface ImportResult {
   ok: boolean
   canceled?: boolean
   data?: string
+  /** Absolute path of the opened file, when available. */
+  path?: string
   error?: string
 }
 
@@ -148,6 +151,8 @@ export interface KanbanApi {
   onFlushRequest(handler: () => Promise<void> | void): void
   exportData(payload: string, suggestedName: string): Promise<ExportResult>
   importData(): Promise<ImportResult>
+  /** Opens a text file filtered by the given extensions (without leading dots). */
+  openTextFile(extensions: string[]): Promise<ImportResult>
   saveFile(input: SaveFileInput): Promise<SaveFileResult>
   notify(input: NotifyInput): Promise<void>
   setWindowChrome(chrome: WindowChrome): Promise<void>

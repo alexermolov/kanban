@@ -16,6 +16,13 @@ export interface ChecklistItem {
   done: boolean
 }
 
+export interface Comment {
+  id: string
+  text: string
+  /** ISO timestamp when the comment was created. */
+  createdAt: string
+}
+
 export interface Card {
   id: string
   title: string
@@ -23,10 +30,16 @@ export interface Card {
   labelIds: string[]
   /** Local date in `YYYY-MM-DD` format, or `null` when no due date is set. */
   dueDate: string | null
+  /** Local time in `HH:MM` format, or `null` when no due time is set. */
+  dueTime: string | null
+  /** Minutes before the due moment to remind, or `null` to remind at the due moment. */
+  reminderMinutes: number | null
   priority: Priority
   /** Hex accent color of the card, or `null` to inherit the default card style. */
   color: string | null
   checklist: ChecklistItem[]
+  /** Chronological notes / change history entries (single-user "comments"). */
+  comments: Comment[]
   /** IDs of related cards on the same board. */
   relatedCardIds: string[]
   /** Archived cards stay on the board but are hidden from the regular view. */

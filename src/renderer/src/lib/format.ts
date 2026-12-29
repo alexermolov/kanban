@@ -53,6 +53,40 @@ export function formatFullDate(dateKey: string, language: Language): string {
   }).format(date)
 }
 
+const TIME_KEY = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+/** Combines a `YYYY-MM-DD` due date with an optional `HH:MM` time into a local date. */
+export function getDueDateTime(
+  dateKey: string,
+  timeKey: string | null | undefined
+): Date | null {
+  const date = parseDateKey(dateKey)
+  if (!date) return null
+  if (timeKey) {
+    const match = TIME_KEY.exec(timeKey)
+    if (match) date.setHours(Number(match[1]), Number(match[2]), 0, 0)
+  }
+  return date
+}
+
+/** Human-friendly due date, including the due time when it is set. */
+export function formatDueDateTime(
+  dateKey: string,
+  timeKey: string | null | undefined,
+  language: Language
+): string {
+  const date = getDueDateTime(dateKey, timeKey)
+  if (!date) return ''
+  if (!timeKey || !TIME_KEY.test(timeKey)) return formatFullDate(dateKey, language)
+  return new Intl.DateTimeFormat(LOCALES[language], {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date)
+}
+
 export function formatDateTime(iso: string, language: Language): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''

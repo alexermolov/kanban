@@ -7,6 +7,12 @@ import {
   findRootBranchId,
   isDescendantOf
 } from '@shared/mindmap-tree'
+import {
+  buildMindmapFromOutline,
+  extractOpmlTitle,
+  parseMarkdownOutline,
+  parseOpmlOutline
+} from '@shared/mindmap-import'
 import type { MindmapSide } from '@shared/types'
 import { NEW_NODE_EVENT } from '@renderer/hooks/useHotkeys'
 import { useResolvedTheme } from '@renderer/hooks/useResolvedTheme'
@@ -35,7 +41,7 @@ interface EditSession {
 }
 
 export function MindmapView() {
-  const { t, tc } = useI18n()
+  const { t, tc, language } = useI18n()
   const mindmap = useAppStore(
     (state) => state.mindmaps.find((item) => item.id === state.activeMindmapId) ?? null
   )
@@ -435,6 +441,37 @@ export function MindmapView() {
     }
   }
 
+  const importMindmap = async (format: 'markdown' | 'opml') => {
+    const extensions = format === 'markdown' ? ['md', 'markdown'] : ['opml', 'xml']
+    try {
+      const result = await window.api.openTextFile(extensions)
+      if (result.canceled) return
+      if (!result.ok || typeof result.data !== 'string') {
+        window.alert(result.error ?? t('mindmap.importFailed'))
+        return
+      }
+      const text = result.data
+      const outline = format === 'markdown' ? parseMarkdownOutline(text) : parseOpmlOutline(text)
+      if (outline.length === 0) {
+        window.alert(t('mindmap.importEmpty'))
+        return
+      }
+      const fileName = result.path ? (result.path.split(/[\\/]/).pop() ?? '') : ''
+      const baseName = fileName.replace(/\.[^.]+$/, '').trim()
+      const title =
+        format === 'opml' ? (extractOpmlTitle(text) ?? (baseName || null)) : baseName || null
+      const map = buildMindmapFromOutline(outline, { title, language })
+      if (!map) {
+        window.alert(t('mindmap.importEmpty'))
+        return
+      }
+      useAppStore.getState().importMindmap(map)
+    } catch (error) {
+      console.error('[mindmap] import failed', error)
+      window.alert(t('mindmap.importFailed'))
+    }
+  }
+
   // --- Keyboard navigation --------------------------------------------------
 
   useEffect(() => {
@@ -645,6 +682,7 @@ export function MindmapView() {
         onEditUrl={openLinkPrompt}
         onRequestDuplicate={requestDuplicateMindmap}
         onRequestDelete={requestDeleteMindmap}
+        onImport={(format) => void importMindmap(format)}
         onExport={(format) => void exportMindmap(format)}
       />
 

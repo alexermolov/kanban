@@ -213,6 +213,8 @@ function buildDemoState(language: Language): PersistedState {
       description: input.descriptionKey ? tr(input.descriptionKey) : '',
       labelIds: (input.labels ?? []).map((label) => label.id),
       dueDate: input.dueInDays == null ? null : dateKeyFromToday(input.dueInDays),
+      dueTime: null,
+      reminderMinutes: null,
       priority: input.priority ?? 'none',
       color: input.color ?? null,
       checklist: (input.checklist ?? []).map(([key, done]) => ({
@@ -220,6 +222,7 @@ function buildDemoState(language: Language): PersistedState {
         text: tr(key),
         done
       })),
+      comments: [],
       relatedCardIds: [],
       archived: false,
       createdAt,

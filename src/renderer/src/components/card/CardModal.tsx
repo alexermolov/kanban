@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Check, Archive, Copy, Link, Plus, Tags, Trash2, X } from 'lucide-react'
 import { ACCENT_ELEMENT_COLORS, PRIORITY_ORDER } from '@shared/constants'
+import type { TranslationKey } from '@shared/i18n'
 import type { Card, Priority } from '@shared/types'
 import { newId } from '@shared/utils'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
-import { formatDateTime, formatFullDate } from '@renderer/lib/format'
+import { formatDateTime, formatDueDateTime } from '@renderer/lib/format'
 import { useAppStore } from '@renderer/store/store'
 import { Button } from '@renderer/components/ui/Button'
 import { ConfirmDialog } from '@renderer/components/ui/ConfirmDialog'
@@ -22,6 +23,16 @@ interface CardModalProps {
   onOpenLabels: () => void
 }
 
+const REMINDER_OPTIONS: readonly { minutes: number; key: TranslationKey }[] = [
+  { minutes: 0, key: 'reminder.atDue' },
+  { minutes: 5, key: 'reminder.min5' },
+  { minutes: 15, key: 'reminder.min15' },
+  { minutes: 30, key: 'reminder.min30' },
+  { minutes: 60, key: 'reminder.hour1' },
+  { minutes: 120, key: 'reminder.hour2' },
+  { minutes: 1440, key: 'reminder.day1' }
+]
+
 export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalProps) {
   const { language, t, priorityLabel } = useI18n()
   const board = useAppStore((state) => state.boards.find((item) => item.id === boardId))
@@ -37,6 +48,8 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
   const [newItem, setNewItem] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [descriptionMode, setDescriptionMode] = useState<'edit' | 'preview'>('edit')
+  const [mainTab, setMainTab] = useState<'details' | 'comments'>('details')
+  const [commentDraft, setCommentDraft] = useState('')
 
   const externalTitle = card?.title ?? ''
   useEffect(() => {
@@ -109,7 +122,40 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
   }
 
   const handleDueChange = (value: string) => {
-    updateCard(boardId, cardId, { dueDate: value || null })
+    if (value) {
+      updateCard(boardId, cardId, { dueDate: value })
+    } else {
+      updateCard(boardId, cardId, { dueDate: null, dueTime: null, reminderMinutes: null })
+    }
+  }
+
+  const handleDueTimeChange = (value: string) => {
+    updateCard(boardId, cardId, {
+      dueTime: value || null,
+      reminderMinutes: value ? (card.reminderMinutes ?? 0) : null
+    })
+  }
+
+  const handleReminderChange = (value: string) => {
+    updateCard(boardId, cardId, { reminderMinutes: Number(value) })
+  }
+
+  const addComment = () => {
+    const trimmed = commentDraft.trim()
+    if (!trimmed) return
+    updateCard(boardId, cardId, {
+      comments: [
+        ...card.comments,
+        { id: newId(), text: trimmed, createdAt: new Date().toISOString() }
+      ]
+    })
+    setCommentDraft('')
+  }
+
+  const removeComment = (commentId: string) => {
+    updateCard(boardId, cardId, {
+      comments: card.comments.filter((comment) => comment.id !== commentId)
+    })
   }
 
   const handleColumnChange = (value: string) => {
@@ -140,7 +186,9 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
 
   const checklistTotal = card.checklist.length
   const checklistDone = card.checklist.filter((item) => item.done).length
-  const dueHint = card.dueDate ? formatFullDate(card.dueDate, language) : null
+  const dueHint = card.dueDate
+    ? formatDueDateTime(card.dueDate, card.dueTime, language)
+    : null
 
   return (
     <>
@@ -173,119 +221,199 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
 
         <div className={styles.layout}>
           <div className={styles.main}>
-            <section>
-              <div className={styles.descriptionHeader}>
-                <h3 className={styles.sectionTitle}>{t('card.description')}</h3>
-                <div className={styles.descriptionTabs}>
-                  <button
-                    type="button"
-                    className={cx(styles.tab, descriptionMode === 'edit' && styles.tabActive)}
-                    onClick={() => setDescriptionMode('edit')}
-                  >
-                    {t('card.editTab')}
-                  </button>
-                  <button
-                    type="button"
-                    className={cx(styles.tab, descriptionMode === 'preview' && styles.tabActive)}
-                    onClick={() => setDescriptionMode('preview')}
-                  >
-                    {t('card.previewTab')}
-                  </button>
-                </div>
-              </div>
-              {descriptionMode === 'edit' ? (
-                <textarea
-                  className={styles.description}
-                  rows={5}
-                  value={card.description}
-                  placeholder={t('card.descriptionPlaceholder')}
-                  aria-label={t('card.descriptionLabel')}
-                  onChange={(event) =>
-                    updateCard(boardId, cardId, { description: event.target.value })
-                  }
-                />
-              ) : (
-                <div className={styles.markdownBody}>
-                  <MarkdownRenderer text={card.description} />
-                </div>
-              )}
-            </section>
-
-            <section>
-              <h3 className={styles.sectionTitle}>
-                <span>{t('card.checklist')}</span>
-                {checklistTotal > 0 && (
-                  <span className={styles.sectionMeta}>
-                    {t('card.checklistProgress', { done: checklistDone, total: checklistTotal })}
-                  </span>
+            <div className={styles.mainTabs} role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mainTab === 'details'}
+                className={cx(styles.mainTab, mainTab === 'details' && styles.mainTabActive)}
+                onClick={() => setMainTab('details')}
+              >
+                {t('card.detailsTab')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mainTab === 'comments'}
+                className={cx(styles.mainTab, mainTab === 'comments' && styles.mainTabActive)}
+                onClick={() => setMainTab('comments')}
+              >
+                {t('card.commentsTab')}
+                {card.comments.length > 0 && (
+                  <span className={styles.tabCount}>{card.comments.length}</span>
                 )}
-              </h3>
-              {checklistTotal > 0 && (
-                <>
-                  <div className={styles.progress} aria-hidden>
-                    <div
-                      className={styles.progressFill}
-                      style={{ width: `${(checklistDone / checklistTotal) * 100}%` }}
-                    />
+              </button>
+            </div>
+
+            {mainTab === 'details' ? (
+              <>
+                <section>
+                  <div className={styles.descriptionHeader}>
+                    <h3 className={styles.sectionTitle}>{t('card.description')}</h3>
+                    <div className={styles.descriptionTabs}>
+                      <button
+                        type="button"
+                        className={cx(styles.tab, descriptionMode === 'edit' && styles.tabActive)}
+                        onClick={() => setDescriptionMode('edit')}
+                      >
+                        {t('card.editTab')}
+                      </button>
+                      <button
+                        type="button"
+                        className={cx(styles.tab, descriptionMode === 'preview' && styles.tabActive)}
+                        onClick={() => setDescriptionMode('preview')}
+                      >
+                        {t('card.previewTab')}
+                      </button>
+                    </div>
                   </div>
-                  <ul className={styles.checklist}>
-                    {card.checklist.map((item) => (
-                      <li key={item.id} className={styles.checkItem}>
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={item.done}
-                          aria-label={item.done ? t('card.unmark') : t('card.markDone')}
-                          className={cx(styles.checkbox, item.done && styles.checkboxDone)}
-                          onClick={() => toggleChecklistItem(item.id)}
-                        >
-                          {item.done && <Check size={13} strokeWidth={3} />}
-                        </button>
-                        <input
-                          className={cx(styles.checkText, item.done && styles.checkTextDone)}
-                          value={item.text}
-                          placeholder={t('card.itemPlaceholder')}
-                          aria-label={t('card.itemLabel')}
-                          onChange={(event) => setChecklistItemText(item.id, event.target.value)}
+                  {descriptionMode === 'edit' ? (
+                    <textarea
+                      className={styles.description}
+                      rows={5}
+                      value={card.description}
+                      placeholder={t('card.descriptionPlaceholder')}
+                      aria-label={t('card.descriptionLabel')}
+                      onChange={(event) =>
+                        updateCard(boardId, cardId, { description: event.target.value })
+                      }
+                    />
+                  ) : (
+                    <div className={styles.markdownBody}>
+                      <MarkdownRenderer text={card.description} />
+                    </div>
+                  )}
+                </section>
+
+                <section>
+                  <h3 className={styles.sectionTitle}>
+                    <span>{t('card.checklist')}</span>
+                    {checklistTotal > 0 && (
+                      <span className={styles.sectionMeta}>
+                        {t('card.checklistProgress', { done: checklistDone, total: checklistTotal })}
+                      </span>
+                    )}
+                  </h3>
+                  {checklistTotal > 0 && (
+                    <>
+                      <div className={styles.progress} aria-hidden>
+                        <div
+                          className={styles.progressFill}
+                          style={{ width: `${(checklistDone / checklistTotal) * 100}%` }}
                         />
-                        <IconButton
-                          label={t('card.removeItem')}
-                          size="sm"
-                          danger
-                          className={styles.removeItem}
-                          onClick={() => removeChecklistItem(item.id)}
-                        >
-                          <X size={14} />
-                        </IconButton>
+                      </div>
+                      <ul className={styles.checklist}>
+                        {card.checklist.map((item) => (
+                          <li key={item.id} className={styles.checkItem}>
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={item.done}
+                              aria-label={item.done ? t('card.unmark') : t('card.markDone')}
+                              className={cx(styles.checkbox, item.done && styles.checkboxDone)}
+                              onClick={() => toggleChecklistItem(item.id)}
+                            >
+                              {item.done && <Check size={13} strokeWidth={3} />}
+                            </button>
+                            <input
+                              className={cx(styles.checkText, item.done && styles.checkTextDone)}
+                              value={item.text}
+                              placeholder={t('card.itemPlaceholder')}
+                              aria-label={t('card.itemLabel')}
+                              onChange={(event) => setChecklistItemText(item.id, event.target.value)}
+                            />
+                            <IconButton
+                              label={t('card.removeItem')}
+                              size="sm"
+                              danger
+                              className={styles.removeItem}
+                              onClick={() => removeChecklistItem(item.id)}
+                            >
+                              <X size={14} />
+                            </IconButton>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <div className={styles.addItemRow}>
+                    <input
+                      className={styles.input}
+                      value={newItem}
+                      placeholder={t('card.newItemPlaceholder')}
+                      aria-label={t('card.newItemLabel')}
+                      onChange={(event) => setNewItem(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          addChecklistItem()
+                        }
+                      }}
+                    />
+                    <Button
+                      variant="secondary"
+                      icon={<Plus size={15} />}
+                      disabled={!newItem.trim()}
+                      onClick={addChecklistItem}
+                    >
+                      {t('common.add')}
+                    </Button>
+                  </div>
+                </section>
+              </>
+            ) : (
+              <section>
+                <h3 className={styles.sectionTitle}>
+                  <span>{t('card.comments')}</span>
+                  {card.comments.length > 0 && (
+                    <span className={styles.sectionMeta}>{card.comments.length}</span>
+                  )}
+                </h3>
+                {card.comments.length > 0 ? (
+                  <ul className={styles.commentList}>
+                    {card.comments.map((comment) => (
+                      <li key={comment.id} className={styles.commentItem}>
+                        <div className={styles.commentHeader}>
+                          <span className={styles.commentDate}>
+                            {formatDateTime(comment.createdAt, language)}
+                          </span>
+                          <IconButton
+                            label={t('card.deleteComment')}
+                            size="sm"
+                            danger
+                            className={styles.removeComment}
+                            onClick={() => removeComment(comment.id)}
+                          >
+                            <X size={14} />
+                          </IconButton>
+                        </div>
+                        <p className={styles.commentText}>{comment.text}</p>
                       </li>
                     ))}
                   </ul>
-                </>
-              )}
-              <div className={styles.addItemRow}>
-                <input
-                  className={styles.input}
-                  value={newItem}
-                  placeholder={t('card.newItemPlaceholder')}
-                  aria-label={t('card.newItemLabel')}
-                  onChange={(event) => setNewItem(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      addChecklistItem()
-                    }
-                  }}
-                />
-                <Button
-                  variant="secondary"
-                  icon={<Plus size={15} />}
-                  disabled={!newItem.trim()}
-                  onClick={addChecklistItem}
-                >
-                  {t('common.add')}
-                </Button>
-              </div>
-            </section>
+                ) : (
+                  <p className={styles.mutedText}>{t('card.noComments')}</p>
+                )}
+                <div className={styles.commentComposer}>
+                  <textarea
+                    className={styles.commentInput}
+                    rows={2}
+                    value={commentDraft}
+                    placeholder={t('card.commentPlaceholder')}
+                    aria-label={t('card.commentLabel')}
+                    onChange={(event) => setCommentDraft(event.target.value)}
+                  />
+                  <Button
+                    variant="secondary"
+                    icon={<Plus size={15} />}
+                    disabled={!commentDraft.trim()}
+                    onClick={addComment}
+                  >
+                    {t('card.addComment')}
+                  </Button>
+                </div>
+              </section>
+            )}
           </div>
 
           <aside className={styles.side}>
@@ -423,6 +551,40 @@ export function CardModal({ boardId, cardId, onClose, onOpenLabels }: CardModalP
                   </IconButton>
                 )}
               </div>
+              {card.dueDate && (
+                <div className={styles.dueTimeRow}>
+                  <input
+                    className={styles.input}
+                    type="time"
+                    value={card.dueTime ?? ''}
+                    aria-label={t('card.dueTime')}
+                    onChange={(event) => handleDueTimeChange(event.target.value)}
+                  />
+                  {card.dueTime && (
+                    <IconButton
+                      label={t('card.clearDueTime')}
+                      size="sm"
+                      onClick={() => handleDueTimeChange('')}
+                    >
+                      <X size={14} />
+                    </IconButton>
+                  )}
+                </div>
+              )}
+              {card.dueDate && card.dueTime && (
+                <select
+                  className={cx(styles.select, styles.dueSelect)}
+                  value={String(card.reminderMinutes ?? 0)}
+                  aria-label={t('card.reminder')}
+                  onChange={(event) => handleReminderChange(event.target.value)}
+                >
+                  {REMINDER_OPTIONS.map((option) => (
+                    <option key={option.minutes} value={option.minutes}>
+                      {t(option.key)}
+                    </option>
+                  ))}
+                </select>
+              )}
               {dueHint && <p className={styles.dueHint}>{dueHint}</p>}
             </section>
 

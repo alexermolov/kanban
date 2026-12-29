@@ -7,6 +7,8 @@ import {
   ChevronsUpDown,
   Code,
   Copy,
+  FileCode,
+  FileText,
   GitBranchPlus,
   Image,
   Link,
@@ -42,6 +44,7 @@ interface MindmapHeaderProps {
   onEditUrl: () => void
   onRequestDuplicate: () => void
   onRequestDelete: () => void
+  onImport: (format: 'markdown' | 'opml') => void
   onExport: (format: 'svg' | 'png') => void
 }
 
@@ -61,6 +64,7 @@ export function MindmapHeader({
   onEditUrl,
   onRequestDuplicate,
   onRequestDelete,
+  onImport,
   onExport
 }: MindmapHeaderProps) {
   const { t, tc } = useI18n()
@@ -133,6 +137,19 @@ export function MindmapHeader({
                 label: t('mindmap.duplicate'),
                 icon: <Copy size={15} />,
                 onSelect: onRequestDuplicate
+              },
+              {
+                key: 'import-markdown',
+                label: t('mindmap.importMarkdown'),
+                icon: <FileText size={15} />,
+                separatorBefore: true,
+                onSelect: () => onImport('markdown')
+              },
+              {
+                key: 'import-opml',
+                label: t('mindmap.importOpml'),
+                icon: <FileCode size={15} />,
+                onSelect: () => onImport('opml')
               },
               {
                 key: 'export-svg',

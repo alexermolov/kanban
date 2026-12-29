@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { translate } from '@shared/i18n'
 import { formatDateKey } from '@shared/utils'
 import { useAppStore } from '@renderer/store/store'
-import { formatFullDate } from '@renderer/lib/format'
+import { formatFullDate, formatDueDateTime, getDueDateTime } from '@renderer/lib/format'
 
 const STORAGE_KEY = 'kanban-due-notified'
 
@@ -43,6 +43,7 @@ export function useDueNotifications(): void {
     const check = () => {
       const state = useAppStore.getState()
       const today = formatDateKey(new Date())
+      const now = Date.now()
       const notified = loadNotified()
 
       // Drop entries from previous days so the set stays small.
@@ -53,8 +54,35 @@ export function useDueNotifications(): void {
       let changed = false
       for (const board of state.boards) {
         for (const card of Object.values(board.cards)) {
-          if (card.archived || !card.dueDate || card.dueDate > today) continue
-          const key = `${card.id}:${card.dueDate}:${today}`
+          if (card.archived || !card.dueDate) continue
+          const reminderMinutes = card.reminderMinutes ?? 0
+
+          if (card.dueTime) {
+            const dueAt = getDueDateTime(card.dueDate, card.dueTime)
+            if (!dueAt) continue
+            const remindAt = dueAt.getTime() - reminderMinutes * 60_000
+            if (now < remindAt) continue
+            const key = `${card.id}:${card.dueDate}:${card.dueTime}:${reminderMinutes}:${today}`
+            if (notified.has(key)) continue
+            notified.add(key)
+            changed = true
+            const overdue = now > dueAt.getTime()
+            void window.api
+              .notify({
+                title: translate(language, overdue ? 'notify.overdueTitle' : 'notify.reminderTitle'),
+                body: translate(language, overdue ? 'notify.overdueBody' : 'notify.reminderBody', {
+                  title: card.title,
+                  date: formatDueDateTime(card.dueDate, card.dueTime, language)
+                })
+              })
+              .catch((error: unknown) => {
+                console.warn('[notify] failed to show notification', error)
+              })
+            continue
+          }
+
+          if (card.dueDate > today) continue
+          const key = `${card.id}:${card.dueDate}::0:${today}`
           if (notified.has(key)) continue
           notified.add(key)
           changed = true

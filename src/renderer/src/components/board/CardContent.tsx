@@ -4,7 +4,7 @@ import { PRIORITY_META } from '@shared/constants'
 import type { Card, Label } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { cx } from '@renderer/lib/cx'
-import { formatFullDate, getDueInfo } from '@renderer/lib/format'
+import { formatDueDateTime, getDueInfo } from '@renderer/lib/format'
 import styles from './CardContent.module.css'
 
 interface CardContentProps {
@@ -63,11 +63,14 @@ export function CardContent({ card, labels }: CardContentProps) {
                 due.status === 'today' && styles.today
               )}
               title={t('card.dueTitle', {
-                date: card.dueDate ? formatFullDate(card.dueDate, language) : ''
+                date: card.dueDate
+                  ? formatDueDateTime(card.dueDate, card.dueTime, language)
+                  : ''
               })}
             >
               <CalendarDays size={13} />
               {due.label}
+              {card.dueTime ? ` · ${card.dueTime}` : ''}
             </span>
           )}
           {checklistTotal > 0 && (

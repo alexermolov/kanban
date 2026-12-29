@@ -12,35 +12,60 @@ interface CardContentProps {
   labels: Label[]
 }
 
+/** Strip Markdown syntax so the card shows a clean plain-text preview. */
+function descriptionToText(markdown: string): string {
+  return markdown
+    .replace(/```[^`]*```/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s{0,3}(?:[-*+]|\d+\.)\s+/gm, '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/gm, ' ')
+    .replace(/[*_~]{1,3}(\S[^*_~]*?)[*_~]{1,3}/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 /** Presentational card body shared by the board list and the drag overlay. */
 export function CardContent({ card, labels }: CardContentProps) {
   const { language, t, priorityLabel } = useI18n()
   const cardLabels = labels.filter((label) => card.labelIds.includes(label.id))
+  const primaryLabel = cardLabels[0] ?? null
+  const extraLabels = cardLabels.length - 1
   const due = card.dueDate ? getDueInfo(card.dueDate, language) : null
   const checklistTotal = card.checklist.length
   const checklistDone = card.checklist.filter((item) => item.done).length
   const priority = PRIORITY_META[card.priority]
   const priorityText = priorityLabel(card.priority)
-  const hasDescription = card.description.trim() !== ''
+  const description = descriptionToText(card.description)
+  const hasDescription = description !== ''
   const hasMeta =
     card.priority !== 'none' || due !== null || checklistTotal > 0 || hasDescription
 
   return (
     <div className={styles.content}>
-      {cardLabels.length > 0 && (
-        <div className={styles.labels}>
-          {cardLabels.map((label) => (
-            <span
-              key={label.id}
-              className={styles.label}
-              style={{ '--label-color': label.color } as CSSProperties}
-            >
-              {label.name}
-            </span>
-          ))}
+      <div
+        className={cx(styles.labelBand, primaryLabel && styles.labelBandColored)}
+        style={
+          primaryLabel
+            ? ({ '--label-color': primaryLabel.color } as CSSProperties)
+            : undefined
+        }
+        title={primaryLabel ? cardLabels.map((label) => label.name).join(', ') : undefined}
+      >
+        <span className={styles.labelBandName}>
+          {primaryLabel ? primaryLabel.name : t('card.noLabel')}
+        </span>
+        {extraLabels > 0 && <span className={styles.labelBandMore}>+{extraLabels}</span>}
+      </div>
+      <div className={styles.title}>{card.title}</div>
+      {hasDescription && (
+        <div className={styles.description} title={description}>
+          {description}
         </div>
       )}
-      <div className={styles.title}>{card.title}</div>
       {hasMeta && (
         <div className={styles.meta}>
           {card.priority !== 'none' && (

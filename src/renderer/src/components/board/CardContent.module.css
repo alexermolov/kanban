@@ -2,39 +2,82 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
 }
 
-.labels {
+.labelBand {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
+  flex: none;
+  height: var(--card-band-h);
+  margin: calc(var(--card-pad-y) * -1) calc(var(--card-pad-x) * -1) 0;
+  padding: 0 calc(var(--card-pad-x) + 22px) 0 var(--card-pad-x);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--label-chip-size);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.label {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: var(--label-chip-size);
-  font-weight: 600;
-  line-height: 1.65;
-  letter-spacing: 0.01em;
-  color: color-mix(in srgb, var(--label-color) 76%, var(--text));
+.labelBandColored {
+  border-bottom-color: color-mix(in srgb, var(--label-color) 30%, transparent);
   background: color-mix(in srgb, var(--label-color) 16%, transparent);
+  color: color-mix(in srgb, var(--label-color) 76%, var(--text));
+}
+
+.labelBandName {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.labelBandMore {
+  flex: none;
+  opacity: 0.72;
+}
+
 .title {
+  flex: none;
+  min-height: calc(var(--card-title-size) * 1.4 * 2);
   font-size: var(--card-title-size);
   font-weight: 500;
   line-height: 1.4;
   color: var(--text);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.description {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(var(--card-desc-size) * 1.45 * var(--card-desc-lines));
+  font-size: var(--card-desc-size);
+  line-height: 1.45;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--card-desc-fade)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--card-desc-fade)), transparent 100%);
 }
 
 .meta {

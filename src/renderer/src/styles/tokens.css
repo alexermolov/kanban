@@ -19,6 +19,11 @@
   --card-title-size: 13.5px;
   --card-meta-size: 11.5px;
   --label-chip-size: 10.5px;
+  --card-h: 168px;
+  --card-desc-size: 11.5px;
+  --card-desc-lines: 3;
+  --card-desc-fade: 18px;
+  --card-band-h: 24px;
 
   /* Default accent, overridden at runtime from settings. */
   --accent: #6366f1;
@@ -114,5 +119,10 @@
   --card-title-size: 13px;
   --card-meta-size: 11px;
   --label-chip-size: 10px;
+  --card-h: 135px;
+  --card-desc-size: 11px;
+  --card-desc-lines: 2;
+  --card-desc-fade: 14px;
+  --card-band-h: 22px;
   --column-w: 284px;
 }

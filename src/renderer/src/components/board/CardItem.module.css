@@ -1,5 +1,6 @@
 .card {
   position: relative;
+  height: var(--card-h);
   padding: var(--card-pad-y) var(--card-pad-x);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
@@ -7,6 +8,7 @@
   box-shadow: var(--shadow-sm);
   cursor: grab;
   touch-action: none;
+  overflow: hidden;
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast),
@@ -60,8 +62,8 @@
 
 .menu {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 2px;
+  right: 2px;
   z-index: 3;
 }
 

@@ -1,8 +1,9 @@
-import { Kanban, Moon, Network, Redo2, Search, Settings, SquareKanban, Sun, Undo2 } from 'lucide-react'
+import { Moon, Network, Redo2, Search, Settings, SquareKanban, Sun, Undo2 } from 'lucide-react'
 import { cx } from '@renderer/lib/cx'
 import { useResolvedTheme } from '@renderer/hooks/useResolvedTheme'
 import { useI18n } from '@renderer/i18n'
 import { useAppStore } from '@renderer/store/store'
+import { AppLogo } from '@renderer/components/ui/AppLogo'
 import { IconButton } from '@renderer/components/ui/IconButton'
 import styles from './Titlebar.module.css'
 
@@ -30,7 +31,7 @@ export function Titlebar({ onOpenSettings, onOpenSearch }: TitlebarProps) {
     <header className={styles.titlebar}>
       <div className={styles.brand}>
         <span className={styles.logo}>
-          <Kanban size={17} />
+          <AppLogo size={26} />
         </span>
         <span className={styles.brandName}>Kanban</span>
       </div>

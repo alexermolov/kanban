@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow, shell } from 'electron'
+import icon from './assets/icon.png?asset'
 
 const isMac = process.platform === 'darwin'
 
@@ -29,6 +30,7 @@ export function createMainWindow(): BrowserWindow {
     show: false,
     backgroundColor: INITIAL_BACKGROUND,
     title: 'Kanban',
+    icon,
     titleBarStyle: 'hidden',
     ...(isMac
       ? { trafficLightPosition: { x: 16, y: 15 } }

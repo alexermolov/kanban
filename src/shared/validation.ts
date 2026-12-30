@@ -104,6 +104,7 @@ function sanitizeChecklist(raw: unknown, seen: Set<string>): ChecklistItem[] {
 function sanitizeCard(raw: unknown, id: string, seen: Set<string>, language: Language): Card | null {
   if (!isRecord(raw)) return null
   const now = new Date().toISOString()
+  const archived = raw.archived === true
   return {
     id,
     title: str(raw.title).trim() || translate(language, 'default.untitled'),
@@ -121,7 +122,9 @@ function sanitizeCard(raw: unknown, id: string, seen: Set<string>, language: Lan
     relatedCardIds: Array.isArray(raw.relatedCardIds)
       ? raw.relatedCardIds.filter((value): value is string => typeof value === 'string')
       : [],
-    archived: raw.archived === true,
+    archived,
+    // Archived cards saved before `archivedAt` existed fall back to `updatedAt`.
+    archivedAt: archived ? str(raw.archivedAt) || str(raw.updatedAt) || now : null,
     createdAt: str(raw.createdAt) || now,
     updatedAt: str(raw.updatedAt) || now
   }
@@ -236,6 +239,14 @@ function sanitizeBoard(raw: unknown, language: Language): Board | null {
 
 const THEMES: readonly ThemeMode[] = ['light', 'dark', 'system']
 const DENSITIES: readonly Density[] = ['comfortable', 'compact']
+const MAX_ARCHIVE_RETENTION_DAYS = 3650
+
+function sanitizeArchiveRetentionDays(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return DEFAULT_SETTINGS.archiveRetentionDays
+  }
+  return Math.min(Math.floor(value), MAX_ARCHIVE_RETENTION_DAYS)
+}
 
 function sanitizeMindmapSide(value: unknown): MindmapSide {
   return value === 'left' ? 'left' : 'right'
@@ -392,7 +403,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     dueNotifications:
       typeof source.dueNotifications === 'boolean'
         ? source.dueNotifications
-        : DEFAULT_SETTINGS.dueNotifications
+        : DEFAULT_SETTINGS.dueNotifications,
+    archiveRetentionDays: sanitizeArchiveRetentionDays(source.archiveRetentionDays)
   }
 }
 

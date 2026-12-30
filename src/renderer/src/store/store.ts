@@ -481,6 +481,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
         comments: [],
         relatedCardIds: [],
         archived: false,
+        archivedAt: null,
         createdAt: now,
         updatedAt: now
       }
@@ -497,7 +498,8 @@ export const useAppStore = create<AppStore>()((set, get) => {
     updateCard: (boardId, cardId, patch) => {
       mutateBoard(boardId, (board) => {
         const existing = board.cards[cardId]
-        if (!existing) return board
+        // Archived cards are read-only until restored to the board.
+        if (!existing || existing.archived) return board
         return {
           ...board,
           cards: {
@@ -542,6 +544,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
         checklist: source.checklist.map((item) => ({ ...item, id: newId() })),
         comments: source.comments.map((comment) => ({ ...comment, id: newId() })),
         archived: false,
+        archivedAt: null,
         createdAt: now,
         updatedAt: now
       }
@@ -573,11 +576,12 @@ export const useAppStore = create<AppStore>()((set, get) => {
       mutateBoard(boardId, (board) => {
         const card = board.cards[cardId]
         if (!card || card.archived) return board
+        const now = new Date().toISOString()
         return {
           ...board,
           cards: {
             ...board.cards,
-            [cardId]: { ...card, archived: true, updatedAt: new Date().toISOString() }
+            [cardId]: { ...card, archived: true, archivedAt: now, updatedAt: now }
           }
         }
       })
@@ -591,7 +595,12 @@ export const useAppStore = create<AppStore>()((set, get) => {
           ...board,
           cards: {
             ...board.cards,
-            [cardId]: { ...card, archived: false, updatedAt: new Date().toISOString() }
+            [cardId]: {
+              ...card,
+              archived: false,
+              archivedAt: null,
+              updatedAt: new Date().toISOString()
+            }
           }
         }
       })
@@ -911,7 +920,14 @@ export const useAppStore = create<AppStore>()((set, get) => {
 
     updateSettings: (patch) => {
       const state = get()
-      set({ settings: { ...state.settings, ...patch } })
+      const next = { ...state.settings, ...patch }
+      if (patch.archiveRetentionDays !== undefined) {
+        const value = Number.isFinite(patch.archiveRetentionDays)
+          ? Math.floor(patch.archiveRetentionDays)
+          : DEFAULT_SETTINGS.archiveRetentionDays
+        next.archiveRetentionDays = Math.min(Math.max(0, value), 3650)
+      }
+      set({ settings: next })
     },
 
     setFilters: (boardId, patch) => {

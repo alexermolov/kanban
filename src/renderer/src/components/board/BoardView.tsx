@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -27,8 +28,10 @@ import type { Board, Card, Column } from '@shared/types'
 import { useI18n } from '@renderer/i18n'
 import { useResolvedTheme } from '@renderer/hooks/useResolvedTheme'
 import {
+  ARCHIVE_COLUMN_ID,
   EMPTY_FILTERS,
   activeFilterCount,
+  archivedCardsForBoard,
   countVisibleCards,
   hasActiveFilters
 } from '@renderer/store/selectors'
@@ -179,6 +182,17 @@ export function BoardView() {
     : null
   const openCard = openCardId ? board.cards[openCardId] : undefined
 
+  // The archive is a virtual column pinned after the regular columns.
+  const archiveColumn: Column = {
+    id: ARCHIVE_COLUMN_ID,
+    title: t('archive.columnTitle'),
+    cardIds: archivedCardsForBoard(board).map((card) => card.id),
+    wipLimit: null,
+    color: null,
+    sortBy: null
+  }
+  const columns: Column[] = [...board.columns, archiveColumn]
+
   const closeModals = () => {
     setOpenCardId(null)
     setLabelsOpen(false)
@@ -208,10 +222,46 @@ export function BoardView() {
 
     const activeId = String(active.id)
     const overId = String(over.id)
+    const activeCard = currentBoard.cards[activeId]
+    if (!activeCard) return
+    const overType = (over.data.current as { type?: string } | undefined)?.type
+    const overCard = currentBoard.cards[overId]
+    const overIsArchiveCard = overCard?.archived === true
+    const overIsArchiveColumn = overType === 'column' && overId === ARCHIVE_COLUMN_ID
+
+    // Dragging an archived card out of the archive restores it to a regular column.
+    if (activeCard.archived) {
+      if (overIsArchiveCard || overIsArchiveColumn) return
+      let toColumn: Column | undefined
+      let targetIndex = 0
+      if (overType === 'column') {
+        toColumn = currentBoard.columns.find((column) => column.id === overId)
+        if (toColumn) targetIndex = toColumn.cardIds.length
+      } else if (overType === 'card') {
+        const toColumnId = findCardColumnId(currentBoard, overId)
+        toColumn = currentBoard.columns.find((column) => column.id === toColumnId)
+        if (toColumn) {
+          const overIndex = toColumn.cardIds.indexOf(overId)
+          targetIndex =
+            toColumn.sortBy != null || overIndex === -1
+              ? toColumn.cardIds.length
+              : overIndex
+        }
+      }
+      if (!toColumn) return
+      store.restoreCard(boardIdValue, activeId)
+      store.moveCard(boardIdValue, activeId, toColumn.id, targetIndex)
+      return
+    }
+
+    // Dropping a regular card onto the archive archives it.
+    if (overIsArchiveCard || overIsArchiveColumn) {
+      store.archiveCard(boardIdValue, activeId)
+      return
+    }
+
     const fromColumnId = findCardColumnId(currentBoard, activeId)
     if (!fromColumnId) return
-
-    const overType = (over.data.current as { type?: string } | undefined)?.type
 
     if (overType === 'card') {
       const toColumnId = findCardColumnId(currentBoard, overId)
@@ -262,12 +312,55 @@ export function BoardView() {
     }
 
     const fromColumnId = findCardColumnId(currentBoard, activeId)
-    if (!fromColumnId) {
+    const activeCard = currentBoard.cards[activeId]
+    if (!activeCard) {
       store.cancelTransaction()
       return
     }
 
     const overType = (over.data.current as { type?: string } | undefined)?.type
+    const overCard = currentBoard.cards[overId]
+    const overIsArchiveCard = overCard?.archived === true
+    const overIsArchiveColumn = overType === 'column' && overId === ARCHIVE_COLUMN_ID
+
+    if (activeCard.archived) {
+      if (!overIsArchiveCard && !overIsArchiveColumn) {
+        if (overType === 'card') {
+          const toColumnId = findCardColumnId(currentBoard, overId)
+          const toColumn = toColumnId
+            ? currentBoard.columns.find((column) => column.id === toColumnId)
+            : undefined
+          if (toColumn) {
+            const overIndex = toColumn.cardIds.indexOf(overId)
+            const targetIndex =
+              toColumn.sortBy != null || overIndex === -1
+                ? toColumn.cardIds.length
+                : overIndex
+            store.restoreCard(boardIdValue, activeId)
+            store.moveCard(boardIdValue, activeId, toColumn.id, targetIndex)
+          }
+        } else if (overType === 'column') {
+          const toColumn = currentBoard.columns.find((column) => column.id === overId)
+          if (toColumn) {
+            store.restoreCard(boardIdValue, activeId)
+            store.moveCard(boardIdValue, activeId, toColumn.id, toColumn.cardIds.length)
+          }
+        }
+      }
+      store.commitTransaction()
+      return
+    }
+
+    if (overIsArchiveCard || overIsArchiveColumn) {
+      store.archiveCard(boardIdValue, activeId)
+      store.commitTransaction()
+      return
+    }
+
+    if (!fromColumnId) {
+      store.cancelTransaction()
+      return
+    }
 
     if (overType === 'card') {
       const toColumnId = findCardColumnId(currentBoard, overId) ?? fromColumnId
@@ -440,33 +533,37 @@ export function BoardView() {
         >
           <div className={styles.boardArea}>
             <SortableContext
-              items={board.columns.map((column) => column.id)}
+              items={columns.map((column) => column.id)}
               strategy={horizontalListSortingStrategy}
             >
               <div className={styles.columns}>
-                {board.columns.map((column) => (
-                  <BoardColumn
-                    key={column.id}
-                    board={board}
-                    column={column}
-                    filters={filters}
-                    hasFilters={hasFilters}
-                    dragDisabled={hasFilters}
-                    onOpenCard={setOpenCardId}
-                    onRequestWip={(target) => setWipColumnId(target.id)}
-                    onRequestClear={requestClearColumn}
-                    onRequestDeleteColumn={requestDeleteColumn}
-                    onRequestDeleteCard={requestDeleteCard}
-                  />
+                {columns.map((column) => (
+                  <Fragment key={column.id}>
+                    {column.id === ARCHIVE_COLUMN_ID && (
+                      <button
+                        type="button"
+                        className={styles.addColumnTile}
+                        onClick={() => addColumn(board.id, t('default.columnTitle'))}
+                      >
+                        <Plus size={16} />
+                        <span>{t('board.addColumn')}</span>
+                      </button>
+                    )}
+                    <BoardColumn
+                      board={board}
+                      column={column}
+                      filters={filters}
+                      hasFilters={hasFilters}
+                      dragDisabled={hasFilters}
+                      onOpenCard={setOpenCardId}
+                      onRequestWip={(target) => setWipColumnId(target.id)}
+                      onRequestClear={requestClearColumn}
+                      onRequestDeleteColumn={requestDeleteColumn}
+                      onRequestDeleteCard={requestDeleteCard}
+                      onOpenArchive={() => setArchiveOpen(true)}
+                    />
+                  </Fragment>
                 ))}
-                <button
-                  type="button"
-                  className={styles.addColumnTile}
-                  onClick={() => addColumn(board.id, t('default.columnTitle'))}
-                >
-                  <Plus size={16} />
-                  <span>{t('board.addColumn')}</span>
-                </button>
               </div>
             </SortableContext>
             <DragOverlay

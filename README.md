@@ -18,8 +18,10 @@ The app has two modes, toggled in the window header:
   with highlighting when exceeded, clearing and deleting a column.
 - **Cards.** Creating right in a column, drag-and-drop within and between columns, description,
   checklist with progress, labels, priority, due date, duplicating, archiving and deleting.
-- **Archive.** Archived cards are hidden from the board; you can view them in the "Archive"
-  window, restore them to the board or delete them permanently.
+- **Archive.** The rightmost "Archive" column: cards can be dragged into it or archived from
+  their menu. Archived cards are grayed out and read-only; they can be restored or deleted
+  permanently. Cards kept in the archive longer than the retention setting disappear from the
+  column but remain available in the "Archive" window.
 - **Search and filters.** Search by title, description and labels, filtering by labels, priority,
   due date (overdue, today, this week, no due date) and checklist state, resetting filters
   in one action.

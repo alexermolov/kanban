@@ -56,6 +56,40 @@
   cursor: grabbing;
 }
 
+/* Archived cards: gray, muted and not editable by clicking. */
+.archived {
+  cursor: default;
+  filter: grayscale(1);
+  opacity: 0.62;
+  background: var(--surface-2);
+  border-color: var(--card-border);
+  box-shadow: none;
+}
+
+.archived:hover {
+  background: var(--surface-2);
+  border-color: var(--card-border);
+  box-shadow: none;
+}
+
+.archived:active {
+  cursor: default;
+}
+
+.archived[data-card-color] {
+  background: color-mix(in srgb, var(--card-color) 12%, var(--surface-2));
+  border-color: var(--card-border);
+}
+
+.archived[data-card-color]:hover {
+  border-color: var(--card-border);
+}
+
+.archived:focus-visible {
+  border-color: var(--card-border);
+  box-shadow: none;
+}
+
 .noDrag {
   cursor: pointer;
 }

@@ -22,7 +22,8 @@ export const DEFAULT_SETTINGS: Settings = {
   density: 'comfortable',
   background: 'default',
   confirmDelete: true,
-  dueNotifications: true
+  dueNotifications: true,
+  archiveRetentionDays: 30
 }
 
 export function createEmptyFilters(): Filters {
@@ -225,6 +226,7 @@ function buildDemoState(language: Language): PersistedState {
       comments: [],
       relatedCardIds: [],
       archived: false,
+      archivedAt: null,
       createdAt,
       updatedAt: createdAt
     }

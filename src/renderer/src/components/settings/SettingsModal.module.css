@@ -245,6 +245,28 @@
   gap: 16px;
 }
 
+.retentionRow {
+  align-items: flex-start;
+  margin-top: 16px;
+}
+
+.numberField {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+
+.numberInput {
+  width: 76px;
+  text-align: center;
+}
+
+.numberSuffix {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .toggleText {
   display: flex;
   flex-direction: column;

@@ -60,8 +60,6 @@ function matchesChecklist(card: Card, filters: Filters): boolean {
 }
 
 export function cardMatchesFilters(card: Card, board: Board, filters: Filters): boolean {
-  if (card.archived) return false
-
   const query = filters.search.trim().toLocaleLowerCase('ru-RU')
   if (query) {
     const labelNames = card.labelIds
@@ -149,5 +147,50 @@ export function countVisibleCards(board: Board, filters: Filters): number {
 export function archivedCardsForBoard(board: Board): Card[] {
   return Object.values(board.cards)
     .filter((card) => card.archived)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .sort((a, b) => archivedTime(b).localeCompare(archivedTime(a)))
+}
+
+/** Synthetic id of the pinned rightmost archive column (not stored on the board). */
+export const ARCHIVE_COLUMN_ID = '__archive__'
+
+function archivedTime(card: Card): string {
+  return card.archivedAt ?? card.updatedAt
+}
+
+/** Whether a card has been in the archive longer than the retention setting. */
+export function isArchiveCardExpired(
+  card: Card,
+  retentionDays: number,
+  now = Date.now()
+): boolean {
+  if (retentionDays <= 0) return false
+  const time = Date.parse(archivedTime(card))
+  if (Number.isNaN(time)) return false
+  return now - time > retentionDays * 86_400_000
+}
+
+/** Archived cards shown in the archive column (fresh ones only). */
+export function visibleArchiveCardsForBoard(
+  board: Board,
+  filters: Filters,
+  retentionDays: number,
+  now = Date.now()
+): Card[] {
+  const active = hasActiveFilters(filters)
+  return archivedCardsForBoard(board).filter((card) => {
+    if (isArchiveCardExpired(card, retentionDays, now)) return false
+    if (active && !cardMatchesFilters(card, board, filters)) return false
+    return true
+  })
+}
+
+/** Archived cards hidden from the archive column because of the retention setting. */
+export function hiddenArchiveCountForBoard(
+  board: Board,
+  retentionDays: number,
+  now = Date.now()
+): number {
+  return archivedCardsForBoard(board).filter((card) =>
+    isArchiveCardExpired(card, retentionDays, now)
+  ).length
 }

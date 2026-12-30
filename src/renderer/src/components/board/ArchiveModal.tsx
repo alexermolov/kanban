@@ -1,5 +1,6 @@
 import { ArchiveRestore, Trash2 } from 'lucide-react'
 import { useI18n } from '@renderer/i18n'
+import { formatDateTime } from '@renderer/lib/format'
 import { archivedCardsForBoard } from '@renderer/store/selectors'
 import { useAppStore } from '@renderer/store/store'
 import { Button } from '@renderer/components/ui/Button'
@@ -13,7 +14,7 @@ interface ArchiveModalProps {
 }
 
 export function ArchiveModal({ boardId, onClose }: ArchiveModalProps) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const board = useAppStore((state) => state.boards.find((item) => item.id === boardId))
   const restoreCard = useAppStore((state) => state.restoreCard)
   const deleteCard = useAppStore((state) => state.deleteCard)
@@ -42,6 +43,11 @@ export function ArchiveModal({ boardId, onClose }: ArchiveModalProps) {
                       {t('archive.inColumn', { title: column })}
                     </span>
                   )}
+                  <span className={styles.meta}>
+                    {t('archive.archivedAt', {
+                      date: formatDateTime(card.archivedAt ?? card.updatedAt, language)
+                    })}
+                  </span>
                 </div>
                 <div className={styles.actions}>
                   <Button

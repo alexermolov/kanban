@@ -42,8 +42,10 @@ export interface Card {
   comments: Comment[]
   /** IDs of related cards on the same board. */
   relatedCardIds: string[]
-  /** Archived cards stay on the board but are hidden from the regular view. */
+  /** Archived cards live in the board's archive column instead of the regular columns. */
   archived: boolean
+  /** ISO timestamp of when the card was archived, or `null` for active cards. */
+  archivedAt: string | null
   createdAt: string
   updatedAt: string
 }
@@ -119,6 +121,12 @@ export interface Settings {
   confirmDelete: boolean
   /** Show desktop notifications for cards that are due today or overdue. */
   dueNotifications: boolean
+  /**
+   * Days an archived card stays visible in the archive column. Older cards are
+   * hidden from the column but kept in the archive until the user deletes them.
+   * `0` disables hiding.
+   */
+  archiveRetentionDays: number
 }
 
 export type SortMode = 'manual' | 'priority' | 'dueDate' | 'createdAt' | 'title'

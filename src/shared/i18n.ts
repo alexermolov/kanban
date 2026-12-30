@@ -491,11 +491,16 @@ const ru = {
   'board.archiveWithCount': 'Архив ({count})',
   'card.archive': 'В архив',
   'archive.title': 'Архив карточек',
-  'archive.hint': 'Архивные карточки скрыты с доски. Их можно восстановить или удалить.',
+  'archive.hint': 'Все архивные карточки доски. Старые скрываются из колонки «Архив», но остаются здесь, пока вы их не удалите.',
   'archive.empty': 'Архив пуст',
   'archive.restore': 'Восстановить',
   'archive.delete': 'Удалить навсегда',
   'archive.inColumn': 'Колонка: {title}',
+  'archive.columnTitle': 'Архив',
+  'archive.columnEmpty': 'Архив пуст. Перетащите сюда карточку или выберите «В архив» в её меню.',
+  'archive.open': 'Открыть архив',
+  'archive.hiddenCount': 'Старых карточек скрыто: {count}',
+  'archive.archivedAt': 'В архиве с {date}',
 
   // Command palette
   'palette.title': 'Поиск по всему приложению',
@@ -537,6 +542,10 @@ const ru = {
   'settings.dueNotifications': 'Напоминания о сроках',
   'settings.dueNotificationsHint':
     'Показывать системное уведомление, когда срок задачи наступает или уже прошёл.',
+  'settings.archiveRetention': 'Хранение в архиве',
+  'settings.archiveRetentionHint':
+    'Карточки, которые лежат в архиве дольше этого срока, скрываются из колонки «Архив», но не удаляются — их можно найти в окне архива. 0 — не скрывать.',
+  'settings.archiveRetentionUnit': 'дн.',
 
   // Main process
   'menu.edit': 'Правка',
@@ -1043,11 +1052,16 @@ const en: Record<TranslationKey, string> = {
   'board.archiveWithCount': 'Archive ({count})',
   'card.archive': 'Archive',
   'archive.title': 'Card archive',
-  'archive.hint': 'Archived cards are hidden from the board. You can restore or delete them.',
+  'archive.hint': 'Every archived card on the board. Old cards disappear from the Archive column but stay here until you delete them.',
   'archive.empty': 'Archive is empty',
   'archive.restore': 'Restore',
   'archive.delete': 'Delete permanently',
   'archive.inColumn': 'Column: {title}',
+  'archive.columnTitle': 'Archive',
+  'archive.columnEmpty': 'Archive is empty. Drag a card here or choose “Archive” in its menu.',
+  'archive.open': 'Open archive',
+  'archive.hiddenCount': 'Old cards hidden: {count}',
+  'archive.archivedAt': 'Archived {date}',
 
   // Command palette
   'palette.title': 'Search across the app',
@@ -1089,6 +1103,10 @@ const en: Record<TranslationKey, string> = {
   'settings.dueNotifications': 'Due date reminders',
   'settings.dueNotificationsHint':
     'Show a system notification when a card is due today or overdue.',
+  'settings.archiveRetention': 'Archive retention',
+  'settings.archiveRetentionHint':
+    'Cards kept in the archive longer than this disappear from the Archive column but are never deleted automatically — find them in the archive window. 0 disables hiding.',
+  'settings.archiveRetentionUnit': 'days',
 
   // Main process
   'menu.edit': 'Edit',
